@@ -21,6 +21,7 @@ import { LoginPage, ProfilePage } from "../views/auth";
 import { getDict } from "../i18n";
 import type { Flash } from "../views/layout";
 import { loadBranding } from "../branding";
+import { loadIdleTimeoutMinutes } from "../settings";
 import { clearAccessCache, forgetSession, rememberDisplayName } from "../middleware";
 
 const MAX_FAILED_ATTEMPTS = 10;
@@ -76,6 +77,16 @@ publicAuthRoutes.get("/login", async (c) => {
   }
   const branding = await loadBranding(getDb(c.env));
   return c.html(<LoginPage lang={lang} flash={flash} username={lastUser} branding={branding} />);
+});
+
+/** Auto-logout delay for public/app.js, set in Administration → Auto logout.
+ *  Public and identical for every visitor: it holds no personal data. */
+publicAuthRoutes.get("/session-config", async (c) => {
+  const minutes = await loadIdleTimeoutMinutes(getDb(c.env));
+  return c.json({ idleSeconds: minutes * 60 }, 200, {
+    "Cache-Control": "no-store",
+    "X-Robots-Tag": "noindex",
+  });
 });
 
 /** Public brand mark: the photo set in Administration → Login branding. */

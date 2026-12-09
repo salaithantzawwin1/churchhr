@@ -28,6 +28,8 @@ import { AuditLogPage, type AuditRow } from "../views/audit";
 import { loadRegionalChurches, regionalChurchName } from "../org-units";
 import { loadBranding } from "../branding";
 import { BrandingPage } from "../views/branding";
+import { AutoLogoutPage } from "../views/settings";
+import { IDLE_MAX_MINUTES, IDLE_MIN_MINUTES, loadIdleTimeoutMinutes, saveIdleTimeoutMinutes } from "../settings";
 
 export const adminRoutes = new Hono<AppEnv>();
 
@@ -277,6 +279,33 @@ adminRoutes.post("/branding", requirePermission("users.manage"), requireAllState
        WHERE id = 1`);
   }
   return c.redirect("/admin/branding?ok=branding-saved", 303);
+});
+
+// ---------- Auto logout ----------
+
+adminRoutes.get("/settings", requirePermission("users.manage"), requireAllStates, async (c) => {
+  const db = getDb(c.env);
+  return c.html(
+    <AutoLogoutPage
+      user={c.get("user")} perms={c.get("perms")}
+      flash={flashFromQuery(c.req.query(), c.get("lang"))}
+      lang={c.get("lang")} minutes={await loadIdleTimeoutMinutes(db)}
+      min={IDLE_MIN_MINUTES} max={IDLE_MAX_MINUTES} />,
+  );
+});
+
+adminRoutes.post("/settings", requirePermission("users.manage"), requireAllStates, async (c) => {
+  const db = getDb(c.env);
+  const body = await c.req.parseBody();
+  const raw = s(body.idle_minutes).trim();
+  const minutes = Number(raw);
+  // Digits only, inside the range the page offers: a typed 0 or 99999 must not
+  // disable the timer or park an account for days.
+  if (!/^\d{1,3}$/.test(raw) || minutes < IDLE_MIN_MINUTES || minutes > IDLE_MAX_MINUTES) {
+    return c.redirect(errRedirect("/admin/settings", "adm.errIdleRange"), 303);
+  }
+  await saveIdleTimeoutMinutes(db, minutes);
+  return c.redirect("/admin/settings?ok=settings-saved", 303);
 });
 
 adminRoutes.get("/users", requirePermission("users.manage"), requireAllStates, async (c) => {

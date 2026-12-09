@@ -310,7 +310,7 @@
   // resumed/checked on return, since browsers throttle background timers.
   (function initIdleLogout() {
     var secs = parseInt(document.body.getAttribute("data-idle-seconds") || "0", 10);
-    if (!secs || secs < 30) return;
+    if (!secs || secs < 30) secs = 0;
     var last = Date.now();
     var timer = null;
     function logout() {
@@ -319,7 +319,17 @@
     }
     function arm() {
       if (timer) clearTimeout(timer);
+      if (!secs) return;
       timer = setTimeout(logout, secs * 1000);
+    }
+    // The delay is an administrator setting, so the saved value replaces the
+    // one the page rendered with. Ignores anything under half a minute.
+    function applySeconds(next) {
+      var n = parseInt(next, 10);
+      if (!n || n < 30) return;
+      secs = n;
+      last = Date.now();
+      arm();
     }
     function activity() {
       last = Date.now();
@@ -332,12 +342,20 @@
       document.addEventListener("visibilitychange", function () {
         if (!document.hidden) {
           // Just came back: any activity before the idle window closed resets it.
-          if (Date.now() - last < secs * 1000) arm();
+          if (!secs || Date.now() - last < secs * 1000) arm();
           else location.assign("/logout?auto=1");
         }
       });
     }
     arm();
+    if (window.fetch) {
+      try {
+        fetch("/session-config", { headers: { accept: "application/json" }, credentials: "same-origin" })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (cfg) { if (cfg) applySeconds(cfg.idleSeconds); })
+          .catch(function () {});
+      } catch (e) {}
+    }
   })();
 
   // Manual dark/light toggle — dark is the product default, and the explicit

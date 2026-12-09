@@ -8,9 +8,10 @@ import { html } from "hono/html";
 
 export type Flash = { kind: "ok" | "err" | "warn"; text: string } | null;
 
-/** Idle auto-logout: after this many seconds of no clicks/keys/scroll the
- * browser posts /logout?auto=1 (public/app.js). Server-side, the session TTL
- * still caps total life. Do not make it tiny — 20 min default. */
+/** Idle auto-logout fallback: the delay an administrator saves in
+ * Administration → Auto logout wins (public/app.js reads /session-config), and
+ * this attribute is the value a fresh page starts with. Server-side, the
+ * session TTL still caps total life. Do not make it tiny — 20 min default. */
 const IDLE_TIMEOUT_SECONDS = Number(typeof process !== "undefined" && process.env?.IDLE_TIMEOUT_SECONDS) || 20 * 60;
 
 type LayoutProps = {
@@ -54,6 +55,7 @@ export function Layout({ title, lang, user, perms, active, flash, bodyClass, foo
     // stay reachable with either permission.
     { href: "/admin/options", label: t("nav.options"), perm: ["options.manage", "structures.view"] },
     { href: "/admin/branding", label: t("nav.branding"), perm: "users.manage", allStatesOnly: true },
+    { href: "/admin/settings", label: t("nav.autoLogout"), perm: "users.manage", allStatesOnly: true },
     { href: "/admin/audit", label: t("nav.audit"), perm: "audit.view", allStatesOnly: true },
     { href: "/organization/positions", label: t("nav.positions"), perm: "options.manage", section: "structure", allStatesOnly: true },
     { href: "/organization/departments", label: t("nav.departments"), perm: "options.manage", section: "structure", allStatesOnly: true },
