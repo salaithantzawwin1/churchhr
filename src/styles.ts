@@ -144,10 +144,26 @@ a { color: var(--link); }
 .topbar nav .nav-menu a { color: var(--ink); opacity: 1; padding: 8px 10px; border-radius: var(--radius-sm); font-size: 14px; line-height: 1.9; text-decoration: none; }
 .topbar nav .nav-menu a:hover { background: var(--chip-bg); color: var(--ink); }
 .topbar nav .nav-menu a.active { background: var(--chip-brand-bg); color: var(--link); font-weight: 600; }
+/* Administration menu: one column of labelled sections on a narrow screen,
+   two columns on a wide one, so the long page list stays short on screen. */
+.nav-menu-group { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.nav-menu-group + .nav-menu-group {
+  border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px;
+}
 .nav-menu-label {
-  padding: 9px 10px 3px; border-top: 1px solid var(--line); margin-top: 4px;
+  padding: 6px 10px 3px;
   color: var(--muted); font-size: 10.5px; font-weight: 700;
   letter-spacing: .06em; text-transform: uppercase;
+}
+.nav-menu-group .nav-menu-label:first-child { padding-top: 4px; }
+@media (min-width: 1181px) {
+  .nav-admin .nav-menu.nav-menu-cols {
+    display: grid; grid-template-columns: repeat(2, minmax(190px, max-content));
+    gap: 4px 18px; min-width: 430px;
+  }
+  .nav-menu-cols .nav-menu-group + .nav-menu-group {
+    border-top: 0; margin-top: 0; padding-top: 0;
+  }
 }
 .topbar .who { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .topbar .who form { margin: 0; }
@@ -710,7 +726,13 @@ th.bar-col { width: 42%; }
      Breakpoint lowered from 1400px: common 1366px laptops were stuck with the
      1100px container and wide dead margins either side of the table. Cells
      tighten a little so all columns fit inside a 1366px viewport. */
-  .container { max-width: 1600px; }
+  /* Use the whole desktop width: only a small gutter stays beside the
+     content, so wide panels and 14-column tables fit without dead margins. */
+  .container {
+    max-width: none;
+    padding-left: clamp(20px, 2.4vw, 56px);
+    padding-right: clamp(20px, 2.4vw, 56px);
+  }
   .list-tbl th, .list-tbl td { padding: 8px 5px; font-size: 13px; }
   .list-tbl td:nth-child(2) { max-width: 210px; overflow: hidden; text-overflow: ellipsis; }
   /* Long double-word headers wrap instead of widening the whole table. */

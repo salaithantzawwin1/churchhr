@@ -45,23 +45,33 @@ export function Layout({ title, lang, user, perms, active, flash, bodyClass, foo
     { href: "/organization/pastors", label: t("nav.pastors"), perm: ["pastors.view", "pastors.manage"] },
     { href: "/organization/hope-school", label: t("org.childReportOpen"), perm: ["pastors.view", "pastors.manage", "members.view"] },
   ];
+  /** The Administration dropdown splits its long list into four labelled
+   *  sections, so an administrator finds a page by area instead of reading
+   *  every entry. */
+  type AdminSection = "data" | "access" | "structure" | "system";
+  const ADMIN_SECTIONS: { key: AdminSection; labelKey: string }[] = [
+    { key: "access", labelKey: "nav.secAccess" },
+    { key: "data", labelKey: "nav.secData" },
+    { key: "structure", labelKey: "nav.secStructure" },
+    { key: "system", labelKey: "nav.secSystem" },
+  ];
   /** allStatesOnly marks app-wide pages: the server refuses them to a
    *  state-limited account, so the navigation must not offer them either. */
-  const ADMIN_NAV: { href: string; label: string; perm: Permission | Permission[]; section?: string; allStatesOnly?: boolean }[] = [
-    { href: "/members/import", label: t("nav.import"), perm: "members.import" },
-    { href: "/admin/users", label: t("nav.users"), perm: "users.manage", allStatesOnly: true },
-    { href: "/admin/roles", label: t("nav.roles"), perm: "roles.manage", allStatesOnly: true },
+  const ADMIN_NAV: { href: string; label: string; perm: Permission | Permission[]; section: AdminSection; allStatesOnly?: boolean }[] = [
+    { href: "/admin/users", label: t("nav.users"), perm: "users.manage", section: "access", allStatesOnly: true },
+    { href: "/admin/roles", label: t("nav.roles"), perm: "roles.manage", section: "access", allStatesOnly: true },
+    { href: "/members/import", label: t("nav.import"), perm: "members.import", section: "data" },
     // Structure editing is grantable on its own (structures.*), so those pages
     // stay reachable with either permission.
-    { href: "/admin/options", label: t("nav.options"), perm: ["options.manage", "structures.view"] },
-    { href: "/admin/branding", label: t("nav.branding"), perm: "users.manage", allStatesOnly: true },
-    { href: "/admin/settings", label: t("nav.autoLogout"), perm: "users.manage", allStatesOnly: true },
-    { href: "/admin/audit", label: t("nav.audit"), perm: "audit.view", allStatesOnly: true },
+    { href: "/admin/options", label: t("nav.options"), perm: ["options.manage", "structures.view"], section: "structure" },
     { href: "/organization/positions", label: t("nav.positions"), perm: "options.manage", section: "structure", allStatesOnly: true },
     { href: "/organization/departments", label: t("nav.departments"), perm: "options.manage", section: "structure", allStatesOnly: true },
     { href: "/organization/regional-churches", label: t("nav.regionalChurches"), perm: ["options.manage", "structures.view"], section: "structure" },
     { href: "/organization/clusters", label: t("nav.clusters"), perm: ["options.manage", "structures.view"], section: "structure" },
     { href: "/organization/vacancies", label: t("vacancy.link"), perm: "members.view", section: "structure" },
+    { href: "/admin/branding", label: t("nav.branding"), perm: "users.manage", section: "system", allStatesOnly: true },
+    { href: "/admin/settings", label: t("nav.autoLogout"), perm: "users.manage", section: "system", allStatesOnly: true },
+    { href: "/admin/audit", label: t("nav.audit"), perm: "audit.view", section: "system", allStatesOnly: true },
   ];
   const allowed = (n: { perm: Permission | Permission[]; allStatesOnly?: boolean }) =>
     (!n.allStatesOnly || !user || user.allStates !== false) &&
@@ -148,21 +158,25 @@ export function Layout({ title, lang, user, perms, active, flash, bodyClass, foo
                     <summary aria-current={adminActive ? "page" : undefined}>
                       {t("nav.admin")} <span class="chev" aria-hidden="true">▾</span>
                     </summary>
-                    <div class="nav-menu">
-                      {adminItems.map((n, i) => (
-                        <>
-                          {n.section === "structure" && adminItems[i - 1]?.section !== "structure" && (
-                            <span class="nav-menu-label">{t("nav.structureSettings")}</span>
-                          )}
-                          <a
-                            href={n.href}
-                            class={active === n.href ? "active" : ""}
-                            aria-current={active === n.href ? "page" : undefined}
-                          >
-                            {n.label}
-                          </a>
-                        </>
-                      ))}
+                    <div class="nav-menu nav-menu-cols">
+                      {ADMIN_SECTIONS.map((s) => {
+                        const items = adminItems.filter((n) => n.section === s.key);
+                        if (items.length === 0) return null;
+                        return (
+                          <div class="nav-menu-group">
+                            <span class="nav-menu-label">{t(s.labelKey)}</span>
+                            {items.map((n) => (
+                              <a
+                                href={n.href}
+                                class={active === n.href ? "active" : ""}
+                                aria-current={active === n.href ? "page" : undefined}
+                              >
+                                {n.label}
+                              </a>
+                            ))}
+                          </div>
+                        );
+                      })}
                     </div>
                   </details>
                 </>
