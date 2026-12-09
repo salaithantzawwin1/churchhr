@@ -3951,10 +3951,13 @@ a.audit-entity.is-link:hover { background: var(--chip-brand-bg); text-decoration
 .audit-summary { display: block; margin-top: 2px; }
 .audit-device { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
 .audit-ip { display: block; font-size: 11.5px; }
-.audit-detail details > summary { cursor: pointer; color: var(--muted); font-size: 12px;
+.audit-detail details > summary { cursor: pointer; color: var(--ink); font-size: 12.5px;
   /* Rows are opened by tapping this line; 12px text left it 27px tall. */
-  display: list-item; min-height: 36px; padding: 6px 0; overflow-wrap: anywhere; }
-.audit-detail details > summary:hover { color: var(--ink); }
+  display: list-item; min-height: 36px; padding: 6px 0;
+  /* The change line is long (old → new values); keep it inside the cell. */
+  white-space: normal; overflow-wrap: anywhere; }
+.audit-detail details > summary:hover { color: var(--link); }
+.audit-detail details > summary.is-empty { color: var(--muted); }
 .audit-ua { margin-top: 6px; font-size: 11.5px; line-height: 1.55; color: var(--muted); overflow-wrap: anywhere; }
 @media (max-width: 900px) {
   .audit-wrap { overflow: visible; border: 0; background: transparent; }

@@ -1091,6 +1091,13 @@ membersRoutes.get("/new", requirePermission("members.create"), async (c) => {
   );
 });
 
+/** Member name for the audit Detail line: a path alone does not say who was
+ *  changed. Falls back to the Myanmar name when the English one is empty. */
+function auditName(row: { name_english?: string | null; name_myanmar?: string | null } | null): string | null {
+  if (!row) return null;
+  return row.name_english || row.name_myanmar || null;
+}
+
 membersRoutes.post("/", requirePermission("members.create"), async (c) => {
   const db = getDb(c.env);
   const scope = scopeOf(c);
@@ -1143,6 +1150,8 @@ membersRoutes.post("/", requirePermission("members.create"), async (c) => {
     memberId: id, actorId: c.get("user").id, action: "create",
     snapshotJson: JSON.stringify(data),
   });
+  // The audit trail names the person, not only the URL that saved them.
+  c.set("auditNote", { summary: auditName(data) });
   if (fromModal) return c.redirect(`/members/${id}?ok=member-created`, 303);
   // "Save and add new" from the new-member page loops back to a blank form.
   if (s(body.intent) === "add_another") return c.redirect("/members/new", 303);
@@ -1703,6 +1712,7 @@ membersRoutes.post("/:id", requirePermission("members.update"), async (c) => {
     memberId: id, actorId: c.get("user").id, action: "update",
     snapshotJson: JSON.stringify(data),
   });
+  c.set("auditNote", { summary: auditName(data) });
   if (fromModal) return c.redirect("/members?ok=member-updated", 303);
   return c.redirect(`/members/${id}?ok=member-updated`, 302);
 });
@@ -1821,5 +1831,6 @@ membersRoutes.post("/:id/delete", requirePermission("members.delete"), async (c)
     memberId: id, actorId: c.get("user").id, action: "delete",
     snapshotJson: JSON.stringify({ id, name_english: existing.name_english, name_myanmar: existing.name_myanmar }),
   });
+  c.set("auditNote", { summary: auditName(existing) });
   return c.redirect("/members?ok=member-deleted", 302);
 });
