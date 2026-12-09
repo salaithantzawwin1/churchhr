@@ -10,7 +10,6 @@ import { logAudit } from "../audit";
 import { isHttpsRequest } from "../util";
 import {
   getSessionUser,
-  SESSION_TTL_SECONDS,
   createSession,
   destroySession,
   nowSeconds,
@@ -21,16 +20,16 @@ import { LoginPage, ProfilePage } from "../views/auth";
 import { getDict } from "../i18n";
 import type { Flash } from "../views/layout";
 import { loadBranding } from "../branding";
-import { loadIdleTimeoutMinutes } from "../settings";
+import { loadIdleTimeoutMinutes, loadSessionTtlDays } from "../settings";
 import { clearAccessCache, forgetSession, rememberDisplayName } from "../middleware";
 
 const MAX_FAILED_ATTEMPTS = 10;
 const LOCK_SECONDS = 600;
 const LAST_USER_COOKIE = "last_user";
 const LAST_USER_MAX_AGE = 60 * 60 * 24 * 365;
-/** "Save password" keeps the session on this device; otherwise the cookie dies
- * with the browser so reopening it requires signing in again. */
-const REMEMBER_TTL_SECONDS = 60 * 60 * 24 * 30;
+/** "Save password" keeps the session cookie on this device; otherwise the
+ * cookie dies with the browser so reopening it requires signing in again.
+ * Either way the total lifetime is the administrator's session setting. */
 
 // Per-IP sliding window: at most 10 attempts inside 10 minutes, else 15-min wait.
 const IP_WINDOW_SECONDS = 600;
@@ -183,14 +182,15 @@ publicAuthRoutes.post("/login", async (c) => {
   // A good sign-in clears this address's recent failures: an office shares one
   // public IP, so one person's typos must not lock everybody else out.
   await db.all(sql`DELETE FROM login_attempts WHERE ip = ${ip}`);
-  const token = await createSession(db, user.id, remember ? REMEMBER_TTL_SECONDS : SESSION_TTL_SECONDS);
+  const ttlSeconds = (await loadSessionTtlDays(db)) * 24 * 60 * 60;
+  const token = await createSession(db, user.id, ttlSeconds);
   setCookie(c, "session", token, {
     path: "/",
     httpOnly: true,
     sameSite: "Lax",
     // No maxAge unless the user asked to save it: a browser-session cookie
     // stops the app from silently signing in when the browser is reopened.
-    ...(remember ? { maxAge: REMEMBER_TTL_SECONDS } : {}),
+    ...(remember ? { maxAge: ttlSeconds } : {}),
     secure: isHttpsRequest(c),
   });
   setCookie(c, LAST_USER_COOKIE, encodeURIComponent(user.username), {
