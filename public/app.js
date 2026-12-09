@@ -2231,6 +2231,9 @@
   (function initFlash() {
     var flash = document.querySelector(".flash");
     if (!flash) return;
+    // A flash that carries data-persist (the idle-logout warning) stays until
+    // the visitor acts on it, so it must not fade or drop its query here.
+    if (flash.hasAttribute("data-persist")) return;
     try {
       var url = new URL(location.href);
       if (url.searchParams.has("ok") || url.searchParams.has("err")) {

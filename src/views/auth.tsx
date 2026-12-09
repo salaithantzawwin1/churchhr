@@ -60,8 +60,14 @@ export function LoginPage({ error, username, lang, flash, remember, branding }: 
           <div class="auth-main">
             <h2>{t("login.heading")}</h2>
             <p class="muted small auth-sub">{t("login.subtitle")}</p>
+            {/* The idle-logout warning stays until the visitor signs in, so it
+                carries data-persist and public/app.js leaves it in place. A
+                sign-in error keeps the usual 5-second fade. */}
             {(error || flash) && (
-              <div class={`flash ${flash ? flash.kind : "err"}`}>{flash ? flash.text : error}</div>
+              <div
+                class={`flash ${flash ? flash.kind : "err"}`}
+                data-persist={flash ? "1" : undefined}
+              >{flash ? flash.text : error}</div>
             )}
             <form method="post" action="/login">
               <label class="field">
