@@ -27,6 +27,12 @@ const MAX_FAILED_ATTEMPTS = 10;
 const LOCK_SECONDS = 600;
 const LAST_USER_COOKIE = "last_user";
 const LAST_USER_MAX_AGE = 60 * 60 * 24 * 365;
+/** Why the visitor is on the login page. The idle timer sets it in the browser
+ * and GET /logout sets it on the server, because a redirect chain can drop the
+ * ?msg= query (an already-dead session sends /logout?auto=1 straight to
+ * /login). GET /login reads it and shows the warning. */
+const LOGOUT_REASON_COOKIE = "logout_reason";
+const LOGOUT_REASON_MAX_AGE = 120;
 /** "Save password" keeps the session cookie on this device; otherwise the
  * cookie dies with the browser so reopening it requires signing in again.
  * Either way the total lifetime is the administrator's session setting. */
@@ -63,9 +69,12 @@ publicAuthRoutes.get("/login", async (c) => {
     const user = await getSessionUser(db, token);
     if (user) return c.redirect(user.mustChangePassword ? "/profile?msg=change" : "/", 302);
   }
-  // Bounced back by the client-side idle timer?
+  // Bounced back by the client-side idle timer? The query or the marker cookie
+  // set by public/app.js and GET /logout is enough.
   const t = getDict(c.get("lang"));
-  const flash = c.req.query("msg") === "auto-logout"
+  const autoLoggedOut =
+    c.req.query("msg") === "auto-logout" || getCookie(c, LOGOUT_REASON_COOKIE) === "idle";
+  const flash = autoLoggedOut
     ? { kind: "warn" as const, text: t("login.autoLogout") }
     : undefined;
   // Remember only a username that actually signed in (set on success below).
@@ -200,6 +209,7 @@ publicAuthRoutes.post("/login", async (c) => {
     maxAge: LAST_USER_MAX_AGE,
     secure: isHttpsRequest(c),
   });
+  deleteCookie(c, LOGOUT_REASON_COOKIE, { path: "/" });
   await purgeExpiredSessions(db);
   await logAudit(db, {
     action: "login.success",
@@ -222,7 +232,17 @@ profileRoutes.get("/logout", async (c) => {
   if (token) await destroySession(db, token);
   forgetSession(token);
   deleteCookie(c, "session", { path: "/" });
-  return c.redirect(c.req.query("auto") ? "/login?msg=auto-logout" : "/login", 302);
+  if (c.req.query("auto")) {
+    setCookie(c, LOGOUT_REASON_COOKIE, "idle", {
+      path: "/",
+      maxAge: LOGOUT_REASON_MAX_AGE,
+      httpOnly: true,
+      sameSite: "Lax",
+      secure: isHttpsRequest(c),
+    });
+    return c.redirect("/login?msg=auto-logout", 302);
+  }
+  return c.redirect("/login", 302);
 });
 
 profileRoutes.post("/logout", async (c) => {

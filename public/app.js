@@ -314,7 +314,14 @@
     var last = Date.now();
     var timer = null;
     function logout() {
+      if (timer) clearTimeout(timer);
       timer = null;
+      // The login page shows the "logged out after inactivity" warning when it
+      // sees this marker. A cookie keeps it when the redirect drops the query.
+      try {
+        document.cookie = "logout_reason=idle; Path=/; Max-Age=120; SameSite=Lax" +
+          (location.protocol === "https:" ? "; Secure" : "");
+      } catch (e) {}
       location.assign("/logout?auto=1");
     }
     function arm() {
@@ -343,7 +350,7 @@
         if (!document.hidden) {
           // Just came back: any activity before the idle window closed resets it.
           if (!secs || Date.now() - last < secs * 1000) arm();
-          else location.assign("/logout?auto=1");
+          else logout();
         }
       });
     }
