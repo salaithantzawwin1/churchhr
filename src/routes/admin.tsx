@@ -313,8 +313,16 @@ adminRoutes.post("/settings", requirePermission("users.manage"), requireAllState
   if (minutes === null) return c.redirect(errRedirect("/admin/settings", "adm.errIdleRange"), 303);
   const days = rangedInt(s(body.session_days).trim(), SESSION_DAYS_MIN, SESSION_DAYS_MAX);
   if (days === null) return c.redirect(errRedirect("/admin/settings", "adm.errSessionRange"), 303);
+  const [prevMinutes, prevDays] = await Promise.all([loadIdleTimeoutMinutes(db), loadSessionTtlDays(db)]);
   await saveIdleTimeoutMinutes(db, minutes);
   await saveSessionTtlDays(db, days);
+  // The trail must name who changed the timer and from what to what; the POST
+  // classifier only knows the path, so the route supplies the detail itself.
+  c.set("auditNote", {
+    action: "settings.update",
+    entity: "settings",
+    summary: `Auto logout ${prevMinutes} → ${minutes} min · Session lifetime ${prevDays} → ${days} days`,
+  });
   return c.redirect("/admin/settings?ok=settings-saved", 303);
 });
 
