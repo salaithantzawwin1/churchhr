@@ -3424,6 +3424,20 @@ body { background: var(--bg); }
   .container { max-width: 1560px; }
   .container:has(.tbl-wrap) { max-width: 1680px; }
 }
+/* 1181–1440px laptops (1280 and 1366 are the common sizes): the header ran
+   out of room by about 90px, so "Administration" dropped to a second row and
+   left an empty strip beside it. Trim the bar's padding, gaps and label sizes
+   a little instead, so every nav item stays on one line. */
+@media (min-width: 1181px) and (max-width: 1440px) {
+  .topbar { padding-left: 16px; padding-right: 16px; gap: 12px; }
+  .topbar .brand { gap: 9px; }
+  .topbar .brand img { width: 30px; height: 30px; }
+  .topbar .brand-name { font-size: 15px; }
+  .topbar nav { gap: 1px; }
+  .topbar nav a, .topbar nav .nav-admin > summary { padding: 8px 9px; font-size: 14px; }
+  .topbar .who { gap: 7px; }
+  .topbar .langswitch a { padding: 0 6px; }
+}
 .page-head { align-items: flex-start; gap: 16px; margin-bottom: 20px; }
 .page-head h1 { font-size: 30px; font-weight: 800; letter-spacing: -.035em; line-height: 1.24; }
 .page-head h1 .count-pill { margin-left: 10px; font-size: 12px; font-weight: 700; vertical-align: middle; }
