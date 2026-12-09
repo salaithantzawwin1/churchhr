@@ -317,9 +317,9 @@
       if (timer) clearTimeout(timer);
       timer = null;
       // The login page shows the "logged out after inactivity" warning when it
-      // sees this marker. A cookie keeps it when the redirect drops the query.
+      // sees this marker, then deletes it. A cookie survives the redirect.
       try {
-        document.cookie = "logout_reason=idle; Path=/; Max-Age=120; SameSite=Lax" +
+        document.cookie = "logout_reason=idle; Path=/; Max-Age=60; SameSite=Lax" +
           (location.protocol === "https:" ? "; Secure" : "");
       } catch (e) {}
       location.assign("/logout?auto=1");

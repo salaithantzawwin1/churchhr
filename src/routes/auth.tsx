@@ -27,12 +27,11 @@ const MAX_FAILED_ATTEMPTS = 10;
 const LOCK_SECONDS = 600;
 const LAST_USER_COOKIE = "last_user";
 const LAST_USER_MAX_AGE = 60 * 60 * 24 * 365;
-/** Why the visitor is on the login page. The idle timer sets it in the browser
- * and GET /logout sets it on the server, because a redirect chain can drop the
- * ?msg= query (an already-dead session sends /logout?auto=1 straight to
- * /login). GET /login reads it and shows the warning. */
+/** Why the visitor is on the login page. public/app.js sets it just before the
+ * idle logout, so it survives the redirect chain (a dead session sends
+ * /logout?auto=1 straight to /login, which drops any query). GET /login shows
+ * the warning once and deletes it. */
 const LOGOUT_REASON_COOKIE = "logout_reason";
-const LOGOUT_REASON_MAX_AGE = 120;
 /** "Save password" keeps the session cookie on this device; otherwise the
  * cookie dies with the browser so reopening it requires signing in again.
  * Either way the total lifetime is the administrator's session setting. */
@@ -69,11 +68,11 @@ publicAuthRoutes.get("/login", async (c) => {
     const user = await getSessionUser(db, token);
     if (user) return c.redirect(user.mustChangePassword ? "/profile?msg=change" : "/", 302);
   }
-  // Bounced back by the client-side idle timer? The query or the marker cookie
-  // set by public/app.js and GET /logout is enough.
+  // Bounced back by the client-side idle timer? Show the warning once, then
+  // drop the marker so a later visit to /login stays quiet.
   const t = getDict(c.get("lang"));
-  const autoLoggedOut =
-    c.req.query("msg") === "auto-logout" || getCookie(c, LOGOUT_REASON_COOKIE) === "idle";
+  const autoLoggedOut = getCookie(c, LOGOUT_REASON_COOKIE) === "idle";
+  if (autoLoggedOut) deleteCookie(c, LOGOUT_REASON_COOKIE, { path: "/" });
   const flash = autoLoggedOut
     ? { kind: "warn" as const, text: t("login.autoLogout") }
     : undefined;
@@ -232,16 +231,7 @@ profileRoutes.get("/logout", async (c) => {
   if (token) await destroySession(db, token);
   forgetSession(token);
   deleteCookie(c, "session", { path: "/" });
-  if (c.req.query("auto")) {
-    setCookie(c, LOGOUT_REASON_COOKIE, "idle", {
-      path: "/",
-      maxAge: LOGOUT_REASON_MAX_AGE,
-      httpOnly: true,
-      sameSite: "Lax",
-      secure: isHttpsRequest(c),
-    });
-    return c.redirect("/login?msg=auto-logout", 302);
-  }
+  // The idle timer already marked the reason in a cookie; nothing to add here.
   return c.redirect("/login", 302);
 });
 
