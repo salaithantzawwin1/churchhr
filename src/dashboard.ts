@@ -22,6 +22,8 @@ export type DashboardData = {
   byStatus: Record<string, number>;
   male: number;
   female: number;
+  /** Members with no gender recorded (empty string, or a blank/NULL value). */
+  unknown: number;
   byState: { id: number; name: string; name_en?: string | null; n: number }[];
   recent: { id: number; name: string; state_name: string; state_name_en?: string | null; has_photo?: number | boolean; updated_at?: number }[];
   scopeAll: boolean;
@@ -80,9 +82,14 @@ export async function loadDashboard(
     sql`SELECT m.status AS status, COUNT(*) AS n FROM members m
         WHERE ${scopeM} AND ${mfc()} GROUP BY m.status`,
   );
-  const genderRowsP = db.all<{ gender: string; n: number }>(
+  // Donut buckets: count every record, so the centre total matches the
+  // headline total instead of male+female only. Gender has no NOT NULL
+  // constraint, so blank, whitespace-only and NULL all land in 'unknown'.
+  const genderRowsP = db.all<{ gender: string | null; n: number }>(
     sql`SELECT m.gender AS gender, COUNT(*) AS n FROM members m
-        WHERE ${scopeM} AND ${mfc()} AND m.gender <> '' GROUP BY m.gender`,
+        WHERE ${scopeM} AND ${mfc()} GROUP BY CASE
+          WHEN TRIM(COALESCE(m.gender, '')) IN ('male', 'female') THEN TRIM(m.gender)
+          ELSE '__unknown__' END`,
   );
 
   // Regions shown in the bar table: scope + the State filter (so picking one
@@ -207,9 +214,11 @@ export async function loadDashboard(
   }
   let male = 0;
   let female = 0;
+  let unknown = 0;
   for (const row of genderRows) {
     if (row.gender === "male") male = row.n;
-    if (row.gender === "female") female = row.n;
+    else if (row.gender === "female") female = row.n;
+    else if (row.gender === "__unknown__") unknown = row.n;
   }
   let reportsSubmitted = 0;
   let reportsReviewed = 0;
@@ -219,7 +228,7 @@ export async function loadDashboard(
   }
 
   return {
-    total, byStatus, male, female,
+    total, byStatus, male, female, unknown,
     byState: byState as any, recent: recent as any,
     scopeAll: scope.scopeAll, stateCount: scope.stateIds.length,
     ageGroups: ageGroupRows.map((g) => ({

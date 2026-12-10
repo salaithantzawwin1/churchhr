@@ -55,9 +55,11 @@ export function DashboardPage(props: {
   const topStates = byState.slice(0, 5);
   /** Share of the registry's regions that currently hold members. */
   const coveragePct = data.byState.length > 0 ? Math.round((byState.length / data.byState.length) * 100) : 0;
-  const genderTotal = data.male + data.female;
+  const unknown = data.unknown ?? 0;
+  const genderTotal = data.male + data.female + unknown;
   const malePct = pct(data.male, genderTotal);
-  const femalePct = genderTotal > 0 ? Math.round((100 - malePct) * 10) / 10 : 0;
+  const femalePct = pct(data.female, genderTotal);
+  const unknownPct = genderTotal > 0 ? Math.round((100 - malePct - femalePct) * 10) / 10 : 0;
   const maxAge = Math.max(1, ...data.ageGroups.map((g) => g.male + g.female));
   const active = data.byStatus.active ?? 0;
   const moved = data.byStatus.moved ?? 0;
@@ -102,21 +104,7 @@ export function DashboardPage(props: {
     <Layout title={t("dash.title")} lang={lang} user={user} perms={perms} active="/" flash={flash ?? null}>
       <div class="page-head dash-head">
         <div class="dash-head-title">
-          <h1>
-            {t("dash.title")}
-            {/* Deploy/schema status at a glance; links to the public probe. */}
-            <a
-              class={`health-chip ${health.ok ? "ok" : "err"}`}
-              href="/healthz"
-              target="_blank"
-              rel="noopener"
-              title={`v${health.version} · ${health.migration ?? "no migration"} · ${health.latencyMs} ms · ${health.checkedAt}`}
-            >
-              <span class="hc-dot" aria-hidden="true" />
-              <span class="hc-ver">v{health.version}</span>
-              {health.ok ? t("dash.healthOk") : t("dash.healthErr")}
-            </a>
-          </h1>
+          <h1>{t("dash.title")}</h1>
           <p class="page-sub">{t("dash.overview")}{data.scopeAll ? "" : ` · ${scopeLabel}`}</p>
         </div>
 
@@ -268,9 +256,9 @@ export function DashboardPage(props: {
             <div
               class="donut"
               role="img"
-              aria-label={`${t("dash.maleShort")} ${data.male} · ${t("dash.femaleShort")} ${data.female}`}
+              aria-label={`${t("dash.maleShort")} ${data.male} · ${t("dash.femaleShort")} ${data.female}${unknown > 0 ? ` · ${t("dash.unknownShort")} ${unknown}` : ""}`}
               style={genderTotal > 0
-                ? `background: conic-gradient(var(--male) 0 ${malePct}%, var(--female) ${malePct}% 100%)`
+                ? `background: conic-gradient(var(--male) 0 ${malePct}%, var(--female) ${malePct}% ${malePct + femalePct}%, var(--unknown) ${malePct + femalePct}% 100%)`
                 : "background: var(--track)"}
             >
               <div class="d-center">
@@ -291,6 +279,14 @@ export function DashboardPage(props: {
                 <b>{data.female}</b>
                 <span class="lg-pct">{femalePct}%</span>
               </div>
+              {unknown > 0 && (
+                <div class="lg">
+                  <span class="dot u" aria-hidden="true" />
+                  <span>{t("dash.unknownShort")}</span>
+                  <b>{unknown}</b>
+                  <span class="lg-pct">{unknownPct}%</span>
+                </div>
+              )}
             </div>
             {/* Family-group coverage shares the donut row instead of its own
                 footer strip, so the spare height goes to the circle. The count
@@ -466,6 +462,22 @@ export function DashboardPage(props: {
             </ul>
           )}
         </section>
+      </div>
+
+      {/* Deploy/schema status lives in the footer of this page (moved out of
+          the h1); still links to the public probe. */}
+      <div class="dash-foot">
+        <a
+          class={`health-chip ${health.ok ? "ok" : "err"}`}
+          href="/healthz"
+          target="_blank"
+          rel="noopener"
+          title={`v${health.version} · ${health.migration ?? "no migration"} · ${health.latencyMs} ms · ${health.checkedAt}`}
+        >
+          <span class="hc-dot" aria-hidden="true" />
+          <span class="hc-ver">v{health.version}</span>
+          {health.ok ? t("dash.healthOk") : t("dash.healthErr")}
+        </a>
       </div>
     </Layout>
   );

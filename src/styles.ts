@@ -26,7 +26,7 @@ const DARK_VARS = `
     --link: #7db2ff;
     --ok-bg: #123123; --ok-ink: #86efac; --err-bg: #3b171d; --err-ink: #fda4af;
     --warn-bg: #38280f; --warn-ink: #fcd34d;
-    --male: #60a5fa; --female: #f472b6;
+    --male: #60a5fa; --female: #f472b6; --unknown: #94a3b8;
     --th-bg: #1b2538; --row-hover: var(--surface-2);   /* row/tab hover uses the raised surface */
     --chip-bg: #22314b; --chip-brand-bg: #1d335c;
     --chip-purple-bg: #34284f; --chip-purple-ink: #c4b5fd;
@@ -47,7 +47,7 @@ const LIGHT_VARS = `
     --link: #1d4ed8;
     --ok-bg: #e7f6ec; --ok-ink: #14683a; --err-bg: #fdecec; --err-ink: #a11b1b;
     --warn-bg: #fff4e0; --warn-ink: #8a5300;
-    --male: #2563eb; --female: #db2777;
+    --male: #2563eb; --female: #db2777; --unknown: #64748b;
     --th-bg: #f8fafc; --row-hover: var(--surface-2);
     --chip-bg: #eef2f7; --chip-brand-bg: #e8efff;
     --chip-purple-bg: #f1e9fb; --chip-purple-ink: #6d3fb4;
@@ -1036,13 +1036,14 @@ td.empty-state .small { margin-top: 4px; }
 
 /* ---------- dashboard: card layout ---------- */
 .page-sub { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; }
-/* Deploy/schema status chip beside the dashboard title (links to /healthz). */
+/* Deploy/schema status chip (dashboard footer now; links to /healthz). */
 .health-chip {
-  display: inline-flex; align-items: center; gap: 6px; margin-left: 8px;
+  display: inline-flex; align-items: center; gap: 6px;
   padding: 2px 9px; border-radius: 999px; border: 1px solid transparent;
   font-size: 11.5px; font-weight: 600; line-height: 1.7; white-space: nowrap;
-  vertical-align: middle; text-decoration: none;
+  text-decoration: none;
 }
+.dash-foot { margin-top: 6px; }
 .health-chip.ok { background: var(--ok-bg); color: var(--ok-ink); }
 .health-chip.err { background: var(--err-bg); color: var(--err-ink); }
 .health-chip:hover { filter: brightness(1.04); }
@@ -1299,6 +1300,7 @@ td.empty-state .small { margin-top: 4px; }
 .legend .dot { width: 9px; height: 9px; border-radius: 50%; }
 .legend .dot.m { background: var(--male); }
 .legend .dot.f { background: var(--female); }
+.legend .dot.u { background: var(--unknown); }
 .legend .lg b { font-variant-numeric: tabular-nums; }
 .legend .lg-pct { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; min-width: 38px; text-align: right; }
 .dash-note {

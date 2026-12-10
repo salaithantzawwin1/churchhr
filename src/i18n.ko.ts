@@ -164,6 +164,7 @@ export const KO: Record<string, string> = {
   "dash.ageScale": "막대 길이는 가장 큰 연령대를 기준으로 합니다.",
   "dash.maleShort": "남",
   "dash.femaleShort": "여",
+  "dash.unknownShort": "미상",
   "dash.filterBtn": "필터",
   "dash.title": "대시보드",
   "regions.title": "주 / 지역별 현황",

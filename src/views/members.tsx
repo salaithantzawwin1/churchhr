@@ -466,7 +466,7 @@ export function MembersListPage(props: ListProps) {
                   )}
                 </td>
                 <td data-col="gender" data-label={colLabel("gender")}>{m.gender ? (G[m.gender] ?? m.gender) : ""}</td>
-                <td data-col="age" data-label={colLabel("age")}>{ageFromDate(m.date_of_birth) ?? ""}</td>
+                <td data-col="age" data-label={colLabel("age")}>{(() => { const a = ageFromDate(m.date_of_birth); return a === 0 ? "—" : (a ?? ""); })()}</td>
                 <td data-col="phone" data-label={colLabel("phone")}>{formatPhone(m.phone)}</td>
                 <td data-col="state" data-label={colLabel("state")}>{isEn && m.state_name_en ? m.state_name_en : m.state_name}</td>
                 <td data-col="township" data-label={colLabel("township")}>{m.township ?? ""}</td>
