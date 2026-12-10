@@ -86,10 +86,10 @@ export async function loadDashboard(
   // headline total instead of male+female only. Gender has no NOT NULL
   // constraint, so blank, whitespace-only and NULL all land in 'unknown'.
   const genderRowsP = db.all<{ gender: string | null; n: number }>(
-    sql`SELECT m.gender AS gender, COUNT(*) AS n FROM members m
-        WHERE ${scopeM} AND ${mfc()} GROUP BY CASE
+    sql`SELECT CASE
           WHEN TRIM(COALESCE(m.gender, '')) IN ('male', 'female') THEN TRIM(m.gender)
-          ELSE '__unknown__' END`,
+          ELSE '__unknown__' END AS gender, COUNT(*) AS n FROM members m
+        WHERE ${scopeM} AND ${mfc()} GROUP BY gender`,
   );
 
   // Regions shown in the bar table: scope + the State filter (so picking one
