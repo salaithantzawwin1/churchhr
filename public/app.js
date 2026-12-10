@@ -194,11 +194,56 @@
   })();
 
   (function initRowMenus() {
+    // A menu near the bottom of the screen would open below the fold and
+    // the user would have to scroll to reach its last actions. Open it
+    // upward (or clamp it into view) whenever the below position would run
+    // past the viewport edge, so every item stays on screen.
+    function placeMenu(details) {
+      var list = details.querySelector(".row-menu-list");
+      if (!list) return;
+      list.classList.remove("menu-up");
+      list.style.maxHeight = "";
+      list.style.overflowY = "";
+      var trigger = details.getBoundingClientRect();
+      var menu = list.getBoundingClientRect();
+      var margin = 8;
+      var vh = window.innerHeight || document.documentElement.clientHeight;
+      var vw = window.innerWidth || document.documentElement.clientWidth;
+      if (menu.bottom > vh - margin && menu.height > 0) {
+        // Not enough room below: try above the trigger instead.
+        var aboveTop = trigger.top - menu.height - 6;
+        if (aboveTop >= margin) list.classList.add("menu-up");
+        else if (vh - margin * 2 > 0) {
+          list.style.maxHeight = (vh - margin * 2) + "px";
+          list.style.overflowY = "auto";
+        }
+      }
+      menu = list.getBoundingClientRect();
+      if (menu.right > vw - margin) {
+        var shift = menu.right - (vw - margin);
+        var cur = parseFloat(window.getComputedStyle(list).right) || 0;
+        list.style.right = (cur + shift) + "px";
+      } else if (menu.left < margin) {
+        var shiftL = margin - menu.left;
+        var curL = parseFloat(window.getComputedStyle(list).right) || 0;
+        list.style.right = Math.max(0, curL - shiftL) + "px";
+      }
+    }
     document.addEventListener("click", function (e) {
       document.querySelectorAll("details.row-menu[open]").forEach(function (d) {
         if (!d.contains(e.target)) d.open = false;
       });
+      var summary = e.target.closest ? e.target.closest("details.row-menu > summary") : null;
+      if (summary) {
+        var details = summary.closest("details.row-menu");
+        // The native toggle runs after this handler; place on the next frame.
+        if (details) window.requestAnimationFrame(function () { placeMenu(details); });
+      }
     });
+    document.addEventListener("toggle", function (e) {
+      var d = e.target;
+      if (d && d.classList && d.classList.contains("row-menu") && d.open) placeMenu(d);
+    }, true);
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
       document.querySelectorAll("details.row-menu[open]").forEach(function (d) {

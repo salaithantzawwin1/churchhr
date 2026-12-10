@@ -3513,6 +3513,9 @@ body { background: var(--bg); }
   background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
   box-shadow: 0 14px 34px rgba(2, 8, 23, .25);
 }
+/* Opened upward when the row sits near the bottom of the screen (see
+   initRowMenus in app.js); the menu stays inside the viewport either way. */
+.row-menu-list.menu-up { top: auto; bottom: calc(100% + 6px); }
 .row-menu-list a, .row-menu-list button {
   display: flex; align-items: center; min-height: 38px; padding: 7px 10px;
   border: 0; border-radius: var(--radius-sm); background: transparent;
