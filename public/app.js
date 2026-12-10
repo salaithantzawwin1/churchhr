@@ -152,6 +152,46 @@
 
   // Row overflow menus on the member list (Assign / Delete live inside):
   // close on an outside click or Escape, like the Administration dropdown.
+  // Reports filter chips: Mine/Team and the quick ranges fill the same form
+  // and submit it, so the active status/author/scope filters stay in place.
+  // The Mine/Team buttons are native submit buttons, so the form still
+  // works without this script; only the quick ranges need it. One delegated
+  // listener handles both groups, plus Enter on a focused chip.
+  (function initReportsFilter() {
+    function formFor(el) { return el && el.closest ? el.closest("form.reports-filter") : null; }
+    function submit(form) {
+      if (form.requestSubmit) form.requestSubmit();
+      else form.submit();
+    }
+    function applyScope(btn) {
+      var form = formFor(btn);
+      if (!form) return;
+      var scopeInput = form.querySelector('input[name="scope"]');
+      if (scopeInput) scopeInput.value = btn.getAttribute("data-reports-scope") === "team" ? "team" : "";
+      submit(form);
+    }
+    function applyRange(btn) {
+      var form = formFor(btn);
+      if (!form) return;
+      var from = form.querySelector('[name="from"]');
+      var to = form.querySelector('[name="to"]');
+      if (from) from.value = btn.getAttribute("data-from") || "";
+      if (to) to.value = btn.getAttribute("data-to") || "";
+      submit(form);
+    }
+    document.addEventListener("click", function (e) {
+      var scopeBtn = e.target.closest ? e.target.closest("[data-reports-scope]") : null;
+      if (scopeBtn) { applyScope(scopeBtn); return; }
+      var rangeBtn = e.target.closest ? e.target.closest("[data-reports-range]") : null;
+      if (rangeBtn) applyRange(rangeBtn);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter") return;
+      var scopeBtn = e.target.closest ? e.target.closest("[data-reports-scope]") : null;
+      if (scopeBtn) { e.preventDefault(); applyScope(scopeBtn); }
+    });
+  })();
+
   (function initRowMenus() {
     document.addEventListener("click", function (e) {
       document.querySelectorAll("details.row-menu[open]").forEach(function (d) {

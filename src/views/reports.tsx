@@ -171,26 +171,22 @@ export function ReportsListPage(props: Common & {
           <input type="hidden" name="scope" value={team ? "team" : ""} />
           <div class="reports-chip-row">
             {canReview && (
-              <div class="tabs reports-tabs" role="group" aria-label={t("rep.scope")}
-                   onkeydown="if(event.key==='Enter'){const el=event.target;if(el&&el.dataset&&el.dataset.scope){event.preventDefault();const f=el.closest('form');if(f){const h=f.querySelector('input[name=scope]');if(h)h.value=el.dataset.scope==='team'?'team':'';f.submit();}}}">
-                <button type="button" data-scope="mine" class={`btn sm ${team ? "secondary" : ""}`}
-                        aria-pressed={!team ? "true" : "false"}
-                        onclick="{const d=this.closest('form');const s=d.querySelector('input[name=scope]');if(s)s.value='';d.submit();}">
+              <div class="tabs reports-tabs" role="group" aria-label={t("rep.scope")} data-reports-filter>
+                <button type="submit" name="scope" value="" data-reports-scope="mine" class={`btn sm ${team ? "secondary" : ""}`}
+                        aria-pressed={!team ? "true" : "false"}>
                   {t("rep.mine")}
                 </button>
-                <button type="button" data-scope="team" class={`btn sm ${team ? "" : "secondary"}`}
-                        aria-pressed={team ? "true" : "false"}
-                        onclick="{const d=this.closest('form');const s=d.querySelector('input[name=scope]');if(s)s.value='team';d.submit();}">
+                <button type="submit" name="scope" value="team" data-reports-scope="team" class={`btn sm ${team ? "" : "secondary"}`}
+                        aria-pressed={team ? "true" : "false"}>
                   {t("rep.team")}
                 </button>
               </div>
             )}
-            <div class="quick-ranges reports-quick" aria-label={t("rep.quickRanges")} role="radiogroup">
+            <div class="quick-ranges reports-quick" aria-label={t("rep.quickRanges")} role="radiogroup" data-reports-filter>
               {quickRanges.map((r) => (
                 <button type="button" role="radio" aria-checked={r.from === range.from && r.to === range.to ? "true" : "false"}
                   class={`quick-chip${r.from === range.from && r.to === range.to ? " active" : ""}`}
-                  data-from={r.from} data-to={r.to}
-                  onclick="{const d=this.closest('form');d.querySelector('[name=from]').value=this.dataset.from;d.querySelector('[name=to]').value=this.dataset.to;d.submit();}">
+                  data-from={r.from} data-to={r.to} data-reports-range>
                   {r.label}
                 </button>
               ))}
