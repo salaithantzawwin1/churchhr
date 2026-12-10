@@ -4579,7 +4579,7 @@ html.is-navigating, html.is-navigating body { cursor: progress; }
    so it wins over the smaller padding/height rules above. */
 @media (max-width: 900px) {
   :root { --sticky-top: 84px; }
-  .topbar { padding: 6px 12px; gap: 6px 10px; }
+  .topbar { padding: 6px 12px; gap: 6px 10px; min-height: 0; }
   /* The brand takes the rest of the first row, so the account controls sit
      beside it instead of wrapping under it and costing a third row. On a
      360px screen the row stays tight: the name is already ellipsized. */
@@ -4594,7 +4594,14 @@ html.is-navigating, html.is-navigating body { cursor: progress; }
      it wrapped under the brand and cost a third row. Let it shrink instead:
      the name ellipsizes (min-width: 0) while every control keeps its 44px
      height. */
-  .topbar .who { flex: 0 1 auto; min-width: 0; margin-left: auto; }
+  .topbar .who {
+    flex: 0 1 auto; min-width: 0; margin-left: auto; gap: 6px;
+    /* .who is a flex item of the topbar and a flex container itself; a
+       nowrap row of theme button + language + name + sign-out exceeds a
+       phone row, so let the block shrink and the name ellipsizes. */
+    flex-wrap: nowrap;
+  }
+  .topbar .langswitch { flex: none; }
   .topbar .who-link {
     min-height: 44px; padding: 0 4px;
     display: inline-flex; align-items: center;
@@ -4604,6 +4611,7 @@ html.is-navigating, html.is-navigating body { cursor: progress; }
     min-height: 44px; padding: 0 12px;
     display: inline-flex; align-items: center;
   }
+  .topbar .who form { flex: none; }
   .topbar nav {
     order: 3; flex-basis: 100%;
     flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
