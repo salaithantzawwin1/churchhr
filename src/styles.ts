@@ -4570,4 +4570,47 @@ html.is-navigating, html.is-navigating body { cursor: progress; }
 @media (max-width: 360px) {
   .topbar .who-link { max-width: 56px; }
 }
+
+/* Phones/tablets (≤900px): the header was 127px tall because a later block
+   wrapped the nav onto two rows, and every control was only ~30px tall.
+   Keep the nav on one swipeable row instead (app.js positions the open
+   dropdown with fixed coordinates, so the scrolling row cannot clip it)
+   and give every header control a 44px touch target. This block sits last
+   so it wins over the smaller padding/height rules above. */
+@media (max-width: 900px) {
+  :root { --sticky-top: 110px; }
+  .topbar { padding: 6px 12px; gap: 6px 10px; }
+  .topbar .brand { min-height: 44px; }
+  .topbar .theme-toggle { width: 44px; height: 44px; min-height: 44px; }
+  .topbar .langswitch { padding: 0 2px; }
+  .topbar .langswitch a {
+    min-height: 44px; padding: 0 10px;
+    display: inline-flex; align-items: center;
+  }
+  .topbar .who-link {
+    min-height: 44px; padding: 0 4px;
+    display: inline-flex; align-items: center;
+  }
+  .topbar .who form .btn {
+    min-height: 44px; padding: 0 12px;
+    display: inline-flex; align-items: center;
+  }
+  .topbar nav {
+    flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    padding: 0 2px 2px;
+  }
+  .topbar nav::-webkit-scrollbar { display: none; }
+  .topbar nav > * { flex: none; }
+  .topbar nav .sep { display: none; }
+  .topbar nav a, .topbar nav .nav-admin > summary {
+    min-height: 44px; padding: 10px 12px;
+    display: inline-flex; align-items: center;
+    font-size: 14px; line-height: 1.2; white-space: nowrap;
+  }
+  .topbar nav .nav-menu a {
+    min-height: 44px; padding: 10px 12px;
+    display: flex; align-items: center;
+  }
+}
 `; // end of stylesheet
