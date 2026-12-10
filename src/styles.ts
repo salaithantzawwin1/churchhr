@@ -4578,9 +4578,12 @@ html.is-navigating, html.is-navigating body { cursor: progress; }
    and give every header control a 44px touch target. This block sits last
    so it wins over the smaller padding/height rules above. */
 @media (max-width: 900px) {
-  :root { --sticky-top: 110px; }
+  :root { --sticky-top: 84px; }
   .topbar { padding: 6px 12px; gap: 6px 10px; }
-  .topbar .brand { min-height: 44px; }
+  /* The brand takes the rest of the first row, so the account controls sit
+     beside it instead of wrapping under it and costing a third row. On a
+     360px screen the row stays tight: the name is already ellipsized. */
+  .topbar .brand { min-height: 44px; flex: 1 1 auto; min-width: 0; }
   .topbar .theme-toggle { width: 44px; height: 44px; min-height: 44px; }
   .topbar .langswitch { padding: 0 2px; }
   .topbar .langswitch a {
@@ -4596,6 +4599,7 @@ html.is-navigating, html.is-navigating body { cursor: progress; }
     display: inline-flex; align-items: center;
   }
   .topbar nav {
+    order: 3; flex-basis: 100%;
     flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
     -webkit-overflow-scrolling: touch; scrollbar-width: none;
     padding: 0 2px 2px;
