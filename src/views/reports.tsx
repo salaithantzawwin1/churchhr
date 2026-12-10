@@ -168,31 +168,33 @@ export function ReportsListPage(props: Common & {
           <span class="chev" aria-hidden="true">▾</span>
         </summary>
         <form method="get" action="/reports" class="filters reports-filter" data-remember>
-          {canReview && (
-            <div class="tabs reports-tabs" role="group" aria-label={t("rep.scope")}
-                 onkeydown="if(event.key==='Enter'){const el=event.target;if(el&&el.dataset&&el.dataset.scope){event.preventDefault();const f=el.closest('form');if(f){const h=f.querySelector('input[name=scope]');if(h)h.value=el.dataset.scope==='team'?'team':'';f.submit();}}}">
-              <button type="button" data-scope="mine" class={`btn sm ${team ? "secondary" : ""}`}
-                      aria-pressed={!team ? "true" : "false"}
-                      onclick="{const d=this.closest('form');const s=d.querySelector('input[name=scope]');if(s)s.value='';d.submit();}">
-                {t("rep.mine")}
-              </button>
-              <button type="button" data-scope="team" class={`btn sm ${team ? "" : "secondary"}`}
-                      aria-pressed={team ? "true" : "false"}
-                      onclick="{const d=this.closest('form');const s=d.querySelector('input[name=scope]');if(s)s.value='team';d.submit();}">
-                {t("rep.team")}
-              </button>
-            </div>
-          )}
           <input type="hidden" name="scope" value={team ? "team" : ""} />
-          <div class="quick-ranges reports-quick" aria-label={t("rep.quickRanges")} role="radiogroup">
-            {quickRanges.map((r) => (
-              <button type="button" role="radio" aria-checked={r.from === range.from && r.to === range.to ? "true" : "false"}
-                class={`quick-chip${r.from === range.from && r.to === range.to ? " active" : ""}`}
-                data-from={r.from} data-to={r.to}
-                onclick="{const d=this.closest('form');d.querySelector('[name=from]').value=this.dataset.from;d.querySelector('[name=to]').value=this.dataset.to;d.submit();}">
-                {r.label}
-              </button>
-            ))}
+          <div class="reports-chip-row">
+            {canReview && (
+              <div class="tabs reports-tabs" role="group" aria-label={t("rep.scope")}
+                   onkeydown="if(event.key==='Enter'){const el=event.target;if(el&&el.dataset&&el.dataset.scope){event.preventDefault();const f=el.closest('form');if(f){const h=f.querySelector('input[name=scope]');if(h)h.value=el.dataset.scope==='team'?'team':'';f.submit();}}}">
+                <button type="button" data-scope="mine" class={`btn sm ${team ? "secondary" : ""}`}
+                        aria-pressed={!team ? "true" : "false"}
+                        onclick="{const d=this.closest('form');const s=d.querySelector('input[name=scope]');if(s)s.value='';d.submit();}">
+                  {t("rep.mine")}
+                </button>
+                <button type="button" data-scope="team" class={`btn sm ${team ? "" : "secondary"}`}
+                        aria-pressed={team ? "true" : "false"}
+                        onclick="{const d=this.closest('form');const s=d.querySelector('input[name=scope]');if(s)s.value='team';d.submit();}">
+                  {t("rep.team")}
+                </button>
+              </div>
+            )}
+            <div class="quick-ranges reports-quick" aria-label={t("rep.quickRanges")} role="radiogroup">
+              {quickRanges.map((r) => (
+                <button type="button" role="radio" aria-checked={r.from === range.from && r.to === range.to ? "true" : "false"}
+                  class={`quick-chip${r.from === range.from && r.to === range.to ? " active" : ""}`}
+                  data-from={r.from} data-to={r.to}
+                  onclick="{const d=this.closest('form');d.querySelector('[name=from]').value=this.dataset.from;d.querySelector('[name=to]').value=this.dataset.to;d.submit();}">
+                  {r.label}
+                </button>
+              ))}
+            </div>
           </div>
           <label class="field range-field">
             <span class="lbl">{t("rep.from")}</span>

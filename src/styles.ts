@@ -1122,11 +1122,19 @@ td.empty-state .small { margin-top: 4px; }
 .quick-chip.active { color: var(--link); }
 .quick-chip:hover { border-color: var(--muted); text-decoration: none; }
 .quick-chip.active { border-color: var(--link); background: var(--accent-soft, #e8f0fb); color: var(--link); }
-/* Reports: scope tabs, quick ranges and the date/status form now live in one
-   filter panel, so they wrap as rows inside it instead of stacking panels. */
-.reports-filter .reports-tabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex: 1 1 100%; margin: 0; }
-.reports-filter .reports-quick { flex: 1 1 100%; margin: 0; }
-.reports-filter .quick-chip { cursor: pointer; font-family: inherit; }
+/* Reports: scope tabs and quick ranges sit on one joined chip row inside the
+   single filter panel, so every filter choice reads as one button group. */
+.reports-filter .reports-chip-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex: 1 1 100%; margin: 0; }
+.reports-filter .reports-tabs { display: flex; flex-wrap: wrap; gap: 0; align-items: center; margin: 0; }
+.reports-filter .reports-tabs .btn { border-radius: 0; margin-left: -1px; }
+.reports-filter .reports-tabs .btn:first-child { border-radius: 999px 0 0 999px; margin-left: 0; }
+.reports-filter .reports-tabs .btn:last-child { border-radius: 0 999px 999px 0; }
+.reports-filter .reports-quick { display: flex; flex-wrap: wrap; gap: 0; margin: 0; }
+.reports-filter .reports-quick .quick-chip { border-radius: 0; margin-left: -1px; font-family: inherit; cursor: pointer; }
+.reports-filter .reports-quick .quick-chip:first-child { border-radius: 999px 0 0 999px; }
+.reports-filter .reports-quick .quick-chip:last-child { border-radius: 0 999px 999px 0; }
+/* Away from the panel, the same chips keep their separate pill shape. */
+.quick-ranges .quick-chip { border-radius: 999px; }
 .reports-filter .quick-chip:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .filter-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -2px 0 12px; }
 .filter-chip {
@@ -3256,8 +3264,8 @@ a.hc-cell-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 1
   .reports-filter-box > form.filters input,
   .reports-filter-box > form.filters .actions .btn { min-height: 44px; }
   .reports-filter-box > form.filters select { min-height: 44px; }
-  .reports-filter .reports-tabs .btn { min-height: 44px; flex: 1 1 0; }
-  .reports-filter .reports-quick .quick-chip { min-height: 44px; flex: 1 1 auto; justify-content: center; }
+  .reports-filter .reports-tabs .btn { min-height: 44px; }
+  .reports-filter .reports-quick .quick-chip { min-height: 44px; justify-content: center; }
   .reports-filter-box > summary .range {
     margin-left: 4px; color: var(--muted); font-size: 12.5px; font-weight: 500;
   }
