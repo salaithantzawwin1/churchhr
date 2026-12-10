@@ -4710,8 +4710,8 @@ html.is-navigating, html.is-navigating body { cursor: progress; }
    a readable stub instead of vanishing, and the row fits the viewport. */
 @media (max-width: 360px) {
   .topbar .theme-toggle { width: 36px; height: 36px; min-height: 36px; }
-  .topbar .langswitch { height: 36px; }
-  .topbar .langswitch a { min-height: 36px; padding: 0 7px; }
+  .topbar .langswitch { height: 36px; font-size: 11px; }
+  .topbar .langswitch a { min-height: 36px; padding: 0 6px; }
   .topbar .who-link { max-width: 64px; flex: 0 1 auto; min-width: 0; }
   .topbar .who form .btn { min-height: 36px; padding: 0 9px; }
   .topbar .brand { min-height: 36px; }
