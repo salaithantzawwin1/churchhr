@@ -1136,6 +1136,18 @@ td.empty-state .small { margin-top: 4px; }
 /* Away from the panel, the same chips keep their separate pill shape. */
 .quick-ranges .quick-chip { border-radius: 999px; }
 .reports-filter .quick-chip:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+/* At phone width the row is wider than the panel, so it stays on one line
+   and scrolls sideways instead of breaking into two lines. */
+@media (max-width: 640px) {
+  .reports-filter .reports-chip-row {
+    flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+    padding-bottom: 2px; scrollbar-width: thin;
+  }
+  .reports-filter .reports-tabs,
+  .reports-filter .reports-quick { flex: none; flex-wrap: nowrap; }
+  .reports-filter .reports-tabs .btn,
+  .reports-filter .reports-quick .quick-chip { flex: none; white-space: nowrap; }
+}
 .filter-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -2px 0 12px; }
 .filter-chip {
   display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 4px;
@@ -3265,7 +3277,7 @@ a.hc-cell-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 1
   .reports-filter-box > form.filters .actions .btn { min-height: 44px; }
   .reports-filter-box > form.filters select { min-height: 44px; }
   .reports-filter .reports-tabs .btn { min-height: 44px; }
-  .reports-filter .reports-quick .quick-chip { min-height: 44px; justify-content: center; }
+  .reports-filter .reports-quick .quick-chip { min-height: 44px; justify-content: center; padding-left: 10px; padding-right: 10px; }
   .reports-filter-box > summary .range {
     margin-left: 4px; color: var(--muted); font-size: 12.5px; font-weight: 500;
   }
