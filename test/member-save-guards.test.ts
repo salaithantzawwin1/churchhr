@@ -96,13 +96,14 @@ beforeAll(async () => {
 });
 
 describe("member duplicate warning", () => {
-  it("warns on the same name spelling and saves nothing yet", async () => {
+  it("warns when the name and one other fact match, and saves nothing yet", async () => {
     const before = await memberCount();
+    // The same phone as the existing record, plus its name spelled the same.
     const res = await postAs("/members", {
       name_english: "dup  target.",
       region_id: "1",
       home_cell_id: String(homeCellId),
-      phone: "0999999999",
+      phone: "0911111111",
     });
     expect(res.status).toBe(200);
     const html = await res.text();
@@ -110,6 +111,16 @@ describe("member duplicate warning", () => {
     expect(html).toContain("Save anyway");
     expect(html).toContain(`/members/${await memberId("Dup Target")}`);
     expect(await memberCount()).toBe(before);
+  });
+
+  it("does not warn when only the name matches", async () => {
+    const res = await postAs("/members", {
+      name_english: "dup  target.",
+      region_id: "1",
+      home_cell_id: String(homeCellId),
+      phone: "0999999999",
+    });
+    expect(res.status).toBe(302);
   });
 
   it("does not warn about the member being edited", async () => {
@@ -129,7 +140,7 @@ describe("member duplicate warning", () => {
       name_english: "Dup Target",
       region_id: "1",
       home_cell_id: String(homeCellId),
-      phone: "0999999999",
+      phone: "0911111111",
       photo_data: photo,
     };
     const warned = await postAs("/members", form);
@@ -236,6 +247,7 @@ describe("household quick-add Home Cell guard", () => {
       name_english: "dup  target",
       region_id: "1",
       home_cell_id: String(homeCellId),
+      phone: "0911111111",
       relationship: "other",
     };
 

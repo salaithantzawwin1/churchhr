@@ -278,22 +278,22 @@ membersRoutes.get("/", requirePermission("members.view"), async (c) => {
   const currentPage = Math.min(page, pages);
   const offset = (currentPage - 1) * PER_PAGE;
 
-  // The same name/phone/NRC/dob keys the save-time duplicate warning uses, so
-  // a row that would trigger that warning is marked here for the admin. Only
-  // computed for an account that manages users, who is the one warned.
+  // The same keys the save-time duplicate warning uses, so a row that would
+  // trigger that warning is marked here for the admin. Only computed for an
+  // account that manages users, who is the one warned.
+  // Two facts must match: the name (Myanmar or English) plus one of phone,
+  // NRC or birth date. A shared birth date alone, the same phone, or the same
+  // NRC all happen for different people, so they never mark a row on their own.
   const nameKeySql = (col: string) => `LOWER(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(${col},''),' ',''),'.',''),'-',''),'·',''),'''',''),'’',''))`;
   const dupKey = (col: string) => `CASE WHEN TRIM(COALESCE(${col}, '')) = '' THEN '' ELSE ${nameKeySql(col)} END`;
+  const nameMatch = `((${dupKey("x.name_myanmar")} != '' AND ${dupKey("x.name_myanmar")} = ${dupKey("o.name_myanmar")}) OR (${dupKey("x.name_english")} != '' AND ${dupKey("x.name_english")} = ${dupKey("o.name_english")}))`;
+  const secondMatch = `((TRIM(COALESCE(x.phone, '')) != '' AND TRIM(COALESCE(x.phone, '')) = TRIM(COALESCE(o.phone, ''))) OR (UPPER(REPLACE(COALESCE(x.nrc_number, ''), ' ', '')) != '' AND UPPER(REPLACE(COALESCE(x.nrc_number, ''), ' ', '')) = UPPER(REPLACE(COALESCE(o.nrc_number, ''), ' ', ''))) OR (COALESCE(x.date_of_birth, '') != '' AND x.date_of_birth = o.date_of_birth))`;
   const duplicateMarkP = c.get("perms").has("users.manage") ? db.all<{ member_id: number }>(sql.raw(`
       SELECT DISTINCT o.id AS member_id FROM members o
         WHERE o.status != 'deleted' AND ${scopeText(scope, "o")} AND EXISTS (
           SELECT 1 FROM members x
-           WHERE x.status != 'deleted' AND x.id != o.id AND ${scopeText(scope, "x")} AND (
-             (${dupKey("x.name_myanmar")} != '' AND ${dupKey("x.name_myanmar")} = ${dupKey("o.name_myanmar")})
-             OR (${dupKey("x.name_english")} != '' AND ${dupKey("x.name_english")} = ${dupKey("o.name_english")})
-             OR (TRIM(COALESCE(x.phone, '')) != '' AND TRIM(COALESCE(x.phone, '')) = TRIM(COALESCE(o.phone, '')))
-             OR (UPPER(REPLACE(COALESCE(x.nrc_number, ''), ' ', '')) != '' AND UPPER(REPLACE(COALESCE(x.nrc_number, ''), ' ', '')) = UPPER(REPLACE(COALESCE(o.nrc_number, ''), ' ', '')))
-             OR (COALESCE(x.date_of_birth, '') != '' AND x.date_of_birth = o.date_of_birth)
-           ))`))
+           WHERE x.status != 'deleted' AND x.id != o.id AND ${scopeText(scope, "x")}
+             AND ${nameMatch} AND ${secondMatch})`))
     : Promise.resolve([] as { member_id: number }[]);
 
   const rowsP = db.all(sql`
@@ -369,9 +369,10 @@ membersRoutes.get("/", requirePermission("members.view"), async (c) => {
 // ---------- shared form read/validate ----------
 
 /** Members that look like the same person as `data`, for the soft warning
- *  shown before a save. A name match uses the same key as the pastor-child
- *  linker (spaces, dots and separators ignored), and phone / NRC / birth date
- *  each count on their own so a clerk can see the existing record. */
+ *  shown before a save. Two facts must match: the name (Myanmar or English,
+ *  keyed like the pastor-child linker) plus one of phone, NRC or birth date.
+ *  A shared birth date, phone or NRC alone happens for different people, so
+ *  it never triggers the warning on its own. */
 export async function findPossibleDuplicates(
   db: DB,
   data: Record<string, string | number | null>,
@@ -387,12 +388,17 @@ export async function findPossibleDuplicates(
   const conditions: SQL[] = [];
   // Mirrors nameKey() in SQL: keep the two in sync.
   const nameExpr = (col: string) => sql.raw(`LOWER(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(${col},''),' ',''),'.',''),'-',''),'·',''),'''',''),'’',''))`);
-  if (keyMm) conditions.push(sql`${nameExpr("m.name_myanmar")} = ${keyMm}`);
-  if (keyEn) conditions.push(sql`${nameExpr("m.name_english")} = ${keyEn}`);
-  if (phone) conditions.push(sql`TRIM(COALESCE(m.phone, '')) = ${phone}`);
-  if (nrc) conditions.push(sql`UPPER(REPLACE(COALESCE(m.nrc_number, ''), ' ', '')) = ${nrc}`);
-  if (dob) conditions.push(sql`m.date_of_birth = ${dob}`);
-  if (conditions.length === 0) return [];
+  // The save-time warning needs a name match AND one more fact (phone, NRC
+  // or birth date), so those second facts are only checked with a name key.
+  const nameConditions: SQL[] = [];
+  if (keyMm) nameConditions.push(sql`${nameExpr("m.name_myanmar")} = ${keyMm}`);
+  if (keyEn) nameConditions.push(sql`${nameExpr("m.name_english")} = ${keyEn}`);
+  const secondConditions: SQL[] = [];
+  if (phone) secondConditions.push(sql`TRIM(COALESCE(m.phone, '')) = ${phone}`);
+  if (nrc) secondConditions.push(sql`UPPER(REPLACE(COALESCE(m.nrc_number, ''), ' ', '')) = ${nrc}`);
+  if (dob) secondConditions.push(sql`m.date_of_birth = ${dob}`);
+  if (nameConditions.length === 0 || secondConditions.length === 0) return [];
+  conditions.push(sql`(${sql.join(nameConditions, sql` OR `)}) AND (${sql.join(secondConditions, sql` OR `)})`);
 
   const rows = await db.all<{
     id: number;
