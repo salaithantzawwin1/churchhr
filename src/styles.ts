@@ -1122,6 +1122,12 @@ td.empty-state .small { margin-top: 4px; }
 .quick-chip.active { color: var(--link); }
 .quick-chip:hover { border-color: var(--muted); text-decoration: none; }
 .quick-chip.active { border-color: var(--link); background: var(--accent-soft, #e8f0fb); color: var(--link); }
+/* Reports: scope tabs, quick ranges and the date/status form now live in one
+   filter panel, so they wrap as rows inside it instead of stacking panels. */
+.reports-filter .reports-tabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex: 1 1 100%; margin: 0; }
+.reports-filter .reports-quick { flex: 1 1 100%; margin: 0; }
+.reports-filter .quick-chip { cursor: pointer; font-family: inherit; }
+.reports-filter .quick-chip:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 .filter-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -2px 0 12px; }
 .filter-chip {
   display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 4px;
@@ -3249,6 +3255,9 @@ a.hc-cell-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 1
   .reports-filter-box > form.filters .actions { margin-top: 0; }
   .reports-filter-box > form.filters input,
   .reports-filter-box > form.filters .actions .btn { min-height: 44px; }
+  .reports-filter-box > form.filters select { min-height: 44px; }
+  .reports-filter .reports-tabs .btn { min-height: 44px; flex: 1 1 0; }
+  .reports-filter .reports-quick .quick-chip { min-height: 44px; flex: 1 1 auto; justify-content: center; }
   .reports-filter-box > summary .range {
     margin-left: 4px; color: var(--muted); font-size: 12.5px; font-weight: 500;
   }

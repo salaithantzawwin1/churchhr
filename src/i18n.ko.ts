@@ -705,6 +705,8 @@ export const KO: Record<string, string> = {
   "rep.editHint": "지도자가 검토하기 전까지 이 보고서를 수정할 수 있습니다.",
   "rep.mine": "내 보고서",
   "rep.team": "내 지역 전체 보고서",
+  "rep.scope": "보고서 범위",
+  "rep.todayDone": "오늘 제출됨",
   "rep.from": "시작일",
   "rep.to": "종료일",
   "rep.filter": "필터",
