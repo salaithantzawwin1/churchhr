@@ -256,6 +256,8 @@ export const KO: Record<string, string> = {
   "members.open": "열기",
   "members.edit": "수정",
   "members.delete": "삭제",
+  "members.moreActions": "추가 작업",
+  "members.possibleDuplicate": "같은 정보의 성도가 이미 있을 수 있습니다. 기록을 열어 확인하세요.",
   "members.prev": "‹ 이전",
   "members.next": "다음 ›",
   "members.page": "페이지",

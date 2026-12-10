@@ -150,6 +150,24 @@
     }, { passive: true });
   })();
 
+  // Row overflow menus on the member list (Assign / Delete live inside):
+  // close on an outside click or Escape, like the Administration dropdown.
+  (function initRowMenus() {
+    document.addEventListener("click", function (e) {
+      document.querySelectorAll("details.row-menu[open]").forEach(function (d) {
+        if (!d.contains(e.target)) d.open = false;
+      });
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      document.querySelectorAll("details.row-menu[open]").forEach(function (d) {
+        d.open = false;
+        var summary = d.querySelector("summary");
+        if (summary) summary.focus();
+      });
+    });
+  })();
+
   // Caps Lock warning under password fields. The browser only exposes the
   // Caps Lock state on keyboard events, so sync it while typing and hide it
   // again when the field loses focus.

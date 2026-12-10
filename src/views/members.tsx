@@ -48,6 +48,8 @@ export type MemberListItem = {
   school_year?: string | null;
   has_photo?: number | boolean;
   updated_at?: number;
+  /** Another in-scope member shares the same name, phone, NRC or birth date. */
+  possible_duplicate?: number | boolean;
 };
 
 export type FilterMissing = "family_group" | "home_cell" | "phone" | "dob";
@@ -159,6 +161,16 @@ export function MembersListPage(props: ListProps) {
   const canCreate = perms.has("members.create");
   const canUpdate = perms.has("members.update");
   const canDelete = perms.has("members.delete");
+  // An administrator manages accounts and roles; only that account gets the
+  // duplicate warning in the list.
+  const canWarnDuplicate = perms.has("users.manage");
+  // One way to show a blank cell everywhere in the list: gender, age (0 years
+  // old included), phone, marital status, home cell, group, family group,
+  // fellowship and sector all read as a dash when there is nothing to show.
+  const cellText = (value: string | null | undefined) => {
+    const text = (value ?? "").trim();
+    return text ? text : "—";
+  };
   const canExport = perms.has("members.export");
   const canImport = perms.has("members.import");
   const cols = LIST_COLS(t);
@@ -446,37 +458,31 @@ export function MembersListPage(props: ListProps) {
             {rows.map((m) => (
               <tr>
                 <td style="width:28px"><input type="checkbox" class="bulk-check" form="bulk-form" value={String(m.id)} aria-label={m.name_myanmar || m.name_english || `#${m.id}`} /></td>
-                <td data-col="id" data-label={colLabel("id")}>{m.member_code ?? `#${m.id}`}</td>
+                <td data-col="id" data-label={colLabel("id")}>{m.member_code?.trim() ? m.member_code : `#${m.id}`}</td>
                 <td data-col="name">
                   {m.has_photo ? (
                     <img class="list-avatar" src={`/members/${m.id}/photo?v=${m.updated_at ?? ""}`} alt="" width="28" height="28" loading="lazy" />
                   ) : null}
-                  <a href={`/members/${m.id}`}>{m.name_myanmar || m.name_english || t("members.noName")}</a>
+                  <a href={`/members/${m.id}`}>{m.name_myanmar?.trim() || m.name_english?.trim() || t("members.noName")}</a>
                   {m.name_myanmar && m.name_english && <span class="muted small" style="margin-left:6px">{m.name_english}</span>}
                   {(m.positions || canUpdate) && (
                     <span class="member-role-inline">
                       {roleBadges(m.positions, canUpdate ? { memberId: m.id } : undefined)}
-                      {canUpdate && !m.positions && (
-                        <a class="position-edit js-edit-modal" href={`/members/${m.id}/position`}
-                          data-modal-title={t("org.assignTitle")} data-modal-size="md">
-                          {t("org.assign")}
-                        </a>
-                      )}
                     </span>
                   )}
                 </td>
-                <td data-col="gender" data-label={colLabel("gender")}>{m.gender ? (G[m.gender] ?? m.gender) : ""}</td>
-                <td data-col="age" data-label={colLabel("age")}>{(() => { const a = ageFromDate(m.date_of_birth); return a === 0 ? "—" : (a ?? ""); })()}</td>
-                <td data-col="phone" data-label={colLabel("phone")}>{formatPhone(m.phone)}</td>
-                <td data-col="state" data-label={colLabel("state")}>{isEn && m.state_name_en ? m.state_name_en : m.state_name}</td>
-                <td data-col="township" data-label={colLabel("township")}>{m.township ?? ""}</td>
+                <td data-col="gender" data-label={colLabel("gender")}>{m.gender ? (G[m.gender] ?? cellText(m.gender)) : "—"}</td>
+                <td data-col="age" data-label={colLabel("age")}>{(() => { const a = ageFromDate(m.date_of_birth); return a === null || a === 0 ? "—" : String(a); })()}</td>
+                <td data-col="phone" data-label={colLabel("phone")}>{cellText(formatPhone(m.phone))}</td>
+                <td data-col="state" data-label={colLabel("state")}>{cellText(isEn && m.state_name_en ? m.state_name_en : m.state_name)}</td>
+                <td data-col="township" data-label={colLabel("township")}>{cellText(m.township)}</td>
                 <td data-col="school" data-label={colLabel("school")} class="school-cell">
                   {m.school_kind ? (
                     <>
                       {m.school_kind === "hope" ? (
                         <span class="badge active">{HOPE_SCHOOL}</span>
                       ) : (
-                        <span>{m.school_name || t("edu.other")}</span>
+                        <span>{cellText(m.school_name || t("edu.other"))}</span>
                       )}
                       <span class="muted small school-meta">
                         {[m.school_grade, m.school_year].filter(Boolean).join(" · ")}
@@ -486,25 +492,17 @@ export function MembersListPage(props: ListProps) {
                     <span class="muted small">—</span>
                   )}
                 </td>
-                <td data-col="marital" data-label={colLabel("marital")}>{m.marital_status ? (M[m.marital_status] ?? m.marital_status) : ""}</td>
-                <td data-col="homeCell" data-label={colLabel("homeCell")}>{m.home_cell ?? ""}</td>
+                <td data-col="marital" data-label={colLabel("marital")}>{m.marital_status ? (M[m.marital_status] ?? cellText(m.marital_status)) : "—"}</td>
+                <td data-col="homeCell" data-label={colLabel("homeCell")}>{cellText(m.home_cell)}</td>
                 <td data-col="role" class="position-cell" data-label={colLabel("role")}>
                   {m.positions
                     ? roleBadges(m.positions, canUpdate ? { memberId: m.id } : undefined)
                     : <span class="muted small">—</span>}
-                  {canUpdate && !m.positions && (
-                    <a
-                      class="position-edit js-edit-modal"
-                      href={`/members/${m.id}/position`}
-                      data-modal-title={t("org.assignTitle")}
-                      data-modal-size="md"
-                    >{t("org.assign")}</a>
-                  )}
                 </td>
-                <td data-col="group" data-label={colLabel("group")}>{m.group_label ?? ""}</td>
-                <td data-col="familyGroup" data-label={colLabel("familyGroup")}>{optionLabel(m.family_group_code, m.family_group)}</td>
-                <td data-col="fellowship" data-label={colLabel("fellowship")}>{m.fellowship ?? ""}</td>
-                <td data-col="sector" data-label={colLabel("sector")}>{m.sector ?? ""}</td>
+                <td data-col="group" data-label={colLabel("group")}>{cellText(m.group_label)}</td>
+                <td data-col="familyGroup" data-label={colLabel("familyGroup")}>{cellText(optionLabel(m.family_group_code, m.family_group))}</td>
+                <td data-col="fellowship" data-label={colLabel("fellowship")}>{cellText(m.fellowship)}</td>
+                <td data-col="sector" data-label={colLabel("sector")}>{cellText(m.sector)}</td>
                 <td data-col="status" data-label={colLabel("status")}><span class={`badge ${m.status}`}>{S[m.status] ?? m.status}</span></td>
                 <td class="row-actions-cell" data-label="">
                   <div class="row-icon-actions">
@@ -514,13 +512,27 @@ export function MembersListPage(props: ListProps) {
                         <EditIcon />
                       </a>
                     )}
-                    {canDelete && (
-                      <form method="post" action={`/members/${m.id}/delete`} data-confirm={t("detail.confirmDelete")}>
-                        <button class="btn sm outline-danger icon-btn" type="submit" title={t("members.delete")} aria-label={t("members.delete")}>
-                          <TrashIcon />
-                        </button>
-                      </form>
-                    )}
+                    {canWarnDuplicate && m.possible_duplicate ? (
+                      <a class="dup-badge" href={`/members/${m.id}`} title={t("members.possibleDuplicate")} aria-label={t("members.possibleDuplicate")}>!</a>
+                    ) : null}
+                    <details class="row-menu">
+                      <summary class="btn sm secondary icon-btn row-menu-btn" aria-label={t("members.moreActions")} title={t("members.moreActions")}>
+                        <span aria-hidden="true">⋯</span>
+                      </summary>
+                      <div class="row-menu-list">
+                        <a class="js-edit-modal" href={`/members/${m.id}/edit`} data-modal-title={t("form.editTitle")}>{t("members.edit")}</a>
+                        {canUpdate && (
+                          <a class="js-edit-modal" href={`/members/${m.id}/position`} data-modal-title={t("org.assignTitle")} data-modal-size="md">
+                            {m.positions ? t("org.changePosition") : t("org.assignPosition")}
+                          </a>
+                        )}
+                        {canDelete && (
+                          <form method="post" action={`/members/${m.id}/delete`} data-confirm={t("detail.confirmDelete")}>
+                            <button class="btn sm outline-danger" type="submit">{t("members.delete")}</button>
+                          </form>
+                        )}
+                      </div>
+                    </details>
                   </div>
                 </td>
               </tr>

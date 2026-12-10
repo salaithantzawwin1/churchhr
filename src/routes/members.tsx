@@ -121,17 +121,30 @@ function scopeOf(c: { get: (k: "scopeAll" | "stateIds" | "homeCellIds") => any }
 
 /** SQL fragment: assigned states (all-state users see everything), then the
  * account's optional Home Cell limit. */
-function scopeCond(scope: Scope) {
+function scopeCond(scope: Scope, alias = "m") {
   let cond: any;
   if (scope.scopeAll) cond = sql`1=1`;
   else if (scope.stateIds.length === 0) cond = sql`1=0`;
   // Qualified: /members joins regions + lookup tables, so a bare region_id
   // would be ambiguous (members and regions both have that column).
-  else cond = sql`m.region_id IN (${sql.join(scope.stateIds.map((id) => sql`${id}`), sql`, `)})`;
+  else cond = sql`${sql.raw(alias)}.region_id IN (${sql.join(scope.stateIds.map((id) => sql`${id}`), sql`, `)})`;
   if (scope.homeCellIds.length > 0) {
-    cond = sql`${cond} AND m.home_cell_id IN (${sql.join(scope.homeCellIds.map((id) => sql`${id}`), sql`, `)})`;
+    cond = sql`${cond} AND ${sql.raw(alias)}.home_cell_id IN (${sql.join(scope.homeCellIds.map((id) => sql`${id}`), sql`, `)})`;
   }
   return cond;
+}
+
+/** Plain-text scope condition for a query built with sql.raw (the duplicate
+ *  self-join below). The alias and the ids are fixed internal values, so they
+ *  are safe to inline as text; a placeholder cannot name a column. */
+function scopeText(scope: Scope, alias = "m"): string {
+  if (scope.scopeAll) return "1=1";
+  if (scope.stateIds.length === 0) return "1=0";
+  let text = `${alias}.region_id IN (${scope.stateIds.join(", ")})`;
+  if (scope.homeCellIds.length > 0) {
+    text += ` AND ${alias}.home_cell_id IN (${scope.homeCellIds.join(", ")})`;
+  }
+  return text;
 }
 
 /** Details the dashboard's data-gap card can drill into. */
@@ -265,6 +278,24 @@ membersRoutes.get("/", requirePermission("members.view"), async (c) => {
   const currentPage = Math.min(page, pages);
   const offset = (currentPage - 1) * PER_PAGE;
 
+  // The same name/phone/NRC/dob keys the save-time duplicate warning uses, so
+  // a row that would trigger that warning is marked here for the admin. Only
+  // computed for an account that manages users, who is the one warned.
+  const nameKeySql = (col: string) => `LOWER(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(${col},''),' ',''),'.',''),'-',''),'·',''),'''',''),'’',''))`;
+  const dupKey = (col: string) => `CASE WHEN TRIM(COALESCE(${col}, '')) = '' THEN '' ELSE ${nameKeySql(col)} END`;
+  const duplicateMarkP = c.get("perms").has("users.manage") ? db.all<{ member_id: number }>(sql.raw(`
+      SELECT DISTINCT o.id AS member_id FROM members o
+        WHERE o.status != 'deleted' AND ${scopeText(scope, "o")} AND EXISTS (
+          SELECT 1 FROM members x
+           WHERE x.status != 'deleted' AND x.id != o.id AND ${scopeText(scope, "x")} AND (
+             (${dupKey("x.name_myanmar")} != '' AND ${dupKey("x.name_myanmar")} = ${dupKey("o.name_myanmar")})
+             OR (${dupKey("x.name_english")} != '' AND ${dupKey("x.name_english")} = ${dupKey("o.name_english")})
+             OR (TRIM(COALESCE(x.phone, '')) != '' AND TRIM(COALESCE(x.phone, '')) = TRIM(COALESCE(o.phone, '')))
+             OR (UPPER(REPLACE(COALESCE(x.nrc_number, ''), ' ', '')) != '' AND UPPER(REPLACE(COALESCE(x.nrc_number, ''), ' ', '')) = UPPER(REPLACE(COALESCE(o.nrc_number, ''), ' ', '')))
+             OR (COALESCE(x.date_of_birth, '') != '' AND x.date_of_birth = o.date_of_birth)
+           ))`))
+    : Promise.resolve([] as { member_id: number }[]);
+
   const rowsP = db.all(sql`
     SELECT m.id, m.member_code, m.name_myanmar, m.name_english, m.gender, m.phone, m.status,
            m.date_of_birth, m.marital_status, m.township, m.updated_at,
@@ -295,8 +326,9 @@ membersRoutes.get("/", requirePermission("members.view"), async (c) => {
       sql`SELECT name, name_en FROM regional_churches WHERE id = ${f.church} LIMIT 1`,
     )
     : Promise.resolve([] as { name: string; name_en: string | null }[]);
-  const [rows, allRegions, allOptions, departments, positionDefs, ageGroups, churchRows] = await Promise.all([
+  const [rows, duplicateMarks, allRegions, allOptions, departments, positionDefs, ageGroups, churchRows] = await Promise.all([
     rowsP,
+    duplicateMarkP,
     loadRegions(db),
     loadAllOptions(db),
     loadDepartments(db, true),
@@ -307,13 +339,18 @@ membersRoutes.get("/", requirePermission("members.view"), async (c) => {
     ),
     churchNameP,
   ]);
+  const duplicateIds = new Set<number>((duplicateMarks as { member_id: number }[]).map((r) => r.member_id));
+  const listRows = (rows as any[]).map((row) => ({
+    ...row,
+    possible_duplicate: duplicateIds.has(row.id) ? 1 : 0,
+  }));
   const churchName = churchRows[0]
     ? c.get("lang") === "mm" ? churchRows[0].name : churchRows[0].name_en ?? churchRows[0].name
     : null;
   return c.html(
     <MembersListPage
       user={c.get("user")} perms={c.get("perms")} flash={flashFromQuery(c.req.query(), c.get("lang"))}
-      rows={rows as any} total={total} page={currentPage} pages={pages} filters={f} ageGroup={ageGroup}
+      rows={listRows as any} total={total} page={currentPage} pages={pages} filters={f} ageGroup={ageGroup}
       sort={SORT_EXPR[c.req.query("sort") ?? ""] ? (c.req.query("sort") as string) : ""}
       dir={c.req.query("dir") === "desc" ? "desc" : "asc"}
       regions={scopedRegions(allRegions, scope, c.get("lang"))}

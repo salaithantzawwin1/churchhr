@@ -3471,6 +3471,39 @@ body { background: var(--bg); }
 .row-actions-cell { width: 1%; white-space: nowrap; }
 .row-icon-actions { display: inline-flex; align-items: center; gap: 6px; }
 .row-icon-actions form { display: inline-flex; margin: 0; }
+/* Row overflow menu on the member list: the quiet ⋯ trigger keeps a row to
+   one primary action, while Assign and Delete wait inside the menu. The menu
+   opens below the row so a delete confirm cannot be clipped by the wrapper. */
+.row-menu { position: relative; display: inline-block; }
+.row-menu > summary { list-style: none; }
+.row-menu > summary::-webkit-details-marker { display: none; }
+.row-menu-btn { user-select: none; }
+.row-menu-list {
+  position: absolute; z-index: 45; top: calc(100% + 6px); right: 0;
+  min-width: 180px; padding: 6px; display: flex; flex-direction: column; gap: 2px;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 14px 34px rgba(2, 8, 23, .25);
+}
+.row-menu-list a, .row-menu-list button {
+  display: flex; align-items: center; min-height: 38px; padding: 7px 10px;
+  border: 0; border-radius: var(--radius-sm); background: transparent;
+  color: var(--ink); font: inherit; font-size: 13.5px; text-align: left;
+  text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+.row-menu-list a:hover { background: var(--chip-bg); }
+.row-menu-list form { display: block; margin: 0; }
+.row-menu-list form button { width: 100%; color: var(--err-ink); }
+.row-menu-list form button:hover { background: var(--err-bg); }
+/* Duplicate warning for administrators: a small amber badge beside the row
+   actions, so a row that looks like another record is easy to spot. */
+.dup-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border-radius: 999px; flex: none;
+  background: var(--warn-bg); color: var(--warn-ink);
+  font-size: 13px; font-weight: 800; line-height: 1; text-decoration: none;
+  box-shadow: inset 0 0 0 1px var(--warn-ink);
+}
+.dup-badge:hover { text-decoration: none; }
 .btn.icon-btn {
   width: 36px; min-width: 36px; height: 36px; min-height: 36px; padding: 0;
   display: inline-flex; align-items: center; justify-content: center;
@@ -3911,9 +3944,9 @@ th { font-size: 13px; }
      phone; roles are on the member page, which the row already links to. */
   .members-tbl .member-role-inline { display: none; }
   .members-tbl td[data-col="status"] .badge { white-space: nowrap; }
-  /* One row action on a phone: Edit stays, Delete is on the member page and in
-     the bulk bar, where it is harder to hit by accident. */
-  .members-tbl .row-icon-actions form { display: none; }
+  /* Delete stays behind the ⋯ menu on a phone too, so a thumb cannot hit it
+     by accident while the row is being tapped for Edit. */
+  .members-tbl .row-icon-actions .row-menu-list form { display: block; }
 }
 @media (max-width: 380px) {
   .members-tbl :is(th, td)[data-col="age"] { display: none; }
@@ -4273,7 +4306,7 @@ a.audit-entity.is-link:hover { background: var(--chip-brand-bg); text-decoration
     padding: 0; margin: 0; border: 0; box-shadow: none; z-index: 1;
     background: transparent;
   }
-  .members-tbl tbody td.row-actions-cell form { display: none; }
+  .members-tbl tbody td.row-actions-cell .row-menu-list form { display: block; }
   .members-tbl tbody td.row-actions-cell .btn.icon-btn {
     width: 34px; min-width: 34px; height: 34px; min-height: 34px;
   }
