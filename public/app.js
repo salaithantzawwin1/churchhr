@@ -166,9 +166,10 @@
     function applyScope(btn) {
       var form = formFor(btn);
       if (!form) return;
-      var scopeInput = form.querySelector('input[name="scope"]');
-      if (scopeInput) scopeInput.value = btn.getAttribute("data-reports-scope") === "team" ? "team" : "";
-      submit(form);
+      // The button is a native submit button carrying name="scope"; submitting
+      // the form activates that same button, so one scope value goes out.
+      if (form.requestSubmit) form.requestSubmit(btn);
+      else submit(form);
     }
     function applyRange(btn) {
       var form = formFor(btn);

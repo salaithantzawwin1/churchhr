@@ -4,4 +4,4 @@
  * version never reaches a returning browser. Run `npm run assets:version` after
  * changing any of them; test/asset-version.test.ts fails in CI when the value
  * and the files disagree. */
-export const ASSET_V = "20261210-a6d5b42a";
+export const ASSET_V = "20261210-bfbf5ee8";

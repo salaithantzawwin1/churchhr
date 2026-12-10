@@ -168,7 +168,8 @@ export function ReportsListPage(props: Common & {
           <span class="chev" aria-hidden="true">▾</span>
         </summary>
         <form method="get" action="/reports" class="filters reports-filter" data-remember>
-          <input type="hidden" name="scope" value={team ? "team" : ""} />
+          {/* No hidden scope field: the Mine/Team buttons submit their own name/value,
+              so the form also works with JavaScript off. */}
           <div class="reports-chip-row">
             {canReview && (
               <div class="tabs reports-tabs" role="group" aria-label={t("rep.scope")} data-reports-filter>
