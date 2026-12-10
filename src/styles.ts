@@ -3420,9 +3420,11 @@ body { background: var(--bg); }
   .list-tbl td[data-col="fellowship"],
   .list-tbl td[data-col="sector"] { white-space: normal; overflow-wrap: anywhere; }
 }
+/* Very wide desktops (≥1760px): a fixed 1560px cap put wide dead margins back
+   beside the content. Use the full width like 1280/1366 laptops; the 1200px
+   block's clamp padding keeps a small gutter, capped at 56px per side. */
 @media (min-width: 1760px) {
-  .container { max-width: 1560px; }
-  .container:has(.tbl-wrap) { max-width: 1680px; }
+  .container, .container:has(.tbl-wrap) { max-width: none; }
 }
 /* 1181–1440px laptops (1280 and 1366 are the common sizes): the header ran
    out of room by about 90px, so "Administration" dropped to a second row and
