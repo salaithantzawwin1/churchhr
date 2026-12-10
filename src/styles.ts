@@ -4590,9 +4590,15 @@ html.is-navigating, html.is-navigating body { cursor: progress; }
     min-height: 44px; padding: 0 10px;
     display: inline-flex; align-items: center;
   }
+  /* The account block's content is ~408px wide, wider than a phone row, so
+     it wrapped under the brand and cost a third row. Let it shrink instead:
+     the name ellipsizes (min-width: 0) while every control keeps its 44px
+     height. */
+  .topbar .who { flex: 0 1 auto; min-width: 0; margin-left: auto; }
   .topbar .who-link {
     min-height: 44px; padding: 0 4px;
     display: inline-flex; align-items: center;
+    flex: 0 1 auto; min-width: 0;
   }
   .topbar .who form .btn {
     min-height: 44px; padding: 0 12px;
