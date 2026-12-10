@@ -4596,12 +4596,18 @@ html.is-navigating, html.is-navigating body { cursor: progress; }
      height. */
   .topbar .who {
     flex: 0 1 auto; min-width: 0; margin-left: auto; gap: 6px;
+    /* Line breaking uses each item's hypothetical size (its flex base size,
+       clamped by min/max width) BEFORE any shrinking, so a ~400px account
+       block wrapped under the brand even though it could shrink to fit.
+       Clamping it to the row minus the brand keeps it on the first line;
+       the name then ellipsizes. */
+    max-width: calc(100% - 48px);
     /* .who is a flex item of the topbar and a flex container itself; a
        nowrap row of theme button + language + name + sign-out exceeds a
        phone row, so let the block shrink and the name ellipsizes. */
     flex-wrap: nowrap;
   }
-  .topbar .langswitch { flex: none; }
+  .topbar .langswitch { flex: none; height: 44px; box-sizing: border-box; }
   .topbar .who-link {
     min-height: 44px; padding: 0 4px;
     display: inline-flex; align-items: center;
