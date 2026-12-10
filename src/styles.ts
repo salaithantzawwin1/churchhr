@@ -4704,4 +4704,16 @@ html.is-navigating, html.is-navigating body { cursor: progress; }
     display: flex; align-items: center;
   }
 }
+/* Very narrow phones (≤360px): the 44px touch targets above leave no room
+   for the name, which shrinks to an 8px sliver while Sign Out spills past
+   the right edge. Trade a little height for width: the name ellipsizes to
+   a readable stub instead of vanishing, and the row fits the viewport. */
+@media (max-width: 360px) {
+  .topbar .theme-toggle { width: 36px; height: 36px; min-height: 36px; }
+  .topbar .langswitch { height: 36px; }
+  .topbar .langswitch a { min-height: 36px; padding: 0 7px; }
+  .topbar .who-link { max-width: 64px; flex: 0 1 auto; min-width: 0; }
+  .topbar .who form .btn { min-height: 36px; padding: 0 9px; }
+  .topbar .brand { min-height: 36px; }
+}
 `; // end of stylesheet
