@@ -1764,6 +1764,17 @@ a.gap-tile:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px;
   display: flex; align-items: flex-start; justify-content: space-between;
   gap: 12px; flex-wrap: wrap; margin-bottom: 14px;
 }
+/* Section heads whose second item is a button, a filter form or a total:
+   the title stays on its own line and the action row centers under it,
+   instead of hugging the right edge. Title-only heads are unchanged. */
+.org-section-head:has(> .btn, > form, > .org-section-actions, > .org-all-coverage-total) {
+  flex-direction: column; align-items: stretch;
+}
+.org-section-head:has(> .btn) > .btn,
+.org-section-head:has(> form) > form,
+.org-section-head:has(> .org-all-coverage-total) > .org-all-coverage-total {
+  align-self: center;
+}
 .org-section-head h2 { margin: 0 0 2px; }
 .org-section-head p { margin: 0; }
 .org-lead-grid {
@@ -1779,12 +1790,11 @@ a.gap-tile:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px;
 .org-lead.org-vacant { border-style: dashed; }
 .org-departments { margin: 0 0 18px; }
 .org-dept-grid { margin-top: 0; }
-.org-section-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-/* Org main church card: the three header actions sit centered on their own
-   row under the title, instead of hugging the right edge. Scoped to the
-   card so the other section heads keep their right-aligned actions. */
-.org-main-church .org-section-actions { flex: 1 1 100%; justify-content: center; }
-.org-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: auto; padding-top: 8px; }
+.org-section-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+/* Org main church card: the three header actions take the full head width
+   on their own row and center (see .org-section-actions). */
+.org-main-church .org-section-actions { flex: 1 1 100%; }
+.org-card-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin-top: auto; padding-top: 8px; }
 .org-card-actions .org-card-link { margin-top: 0; padding-top: 0; }
 /* Collapsible section head, not a form control: the boxed bar read as an empty
    input field, so the label is a heading with its chevron beside it and the rule
@@ -1859,7 +1869,7 @@ a.gap-tile:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px;
 }
 .org-all-vacancy:hover { border-color: var(--brand); }
 .org-all-vacancy-n { font-size: 24px; font-weight: 700; line-height: 1.1; }
-.org-all-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.org-all-links { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 @media (max-width: 900px) {
   .org-all-grid { grid-template-columns: 1fr; }
   .org-all-vacancy-grid { grid-template-columns: 1fr; }
