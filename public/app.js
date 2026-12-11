@@ -1429,14 +1429,22 @@
           p.hidden = p.getAttribute("data-tab-pane") !== key;
         });
       }
+      // The position form keeps its active tab in the hidden `tab` field, so a
+      // validation error comes back on the pane the user was editing instead
+      // of jumping to the first one.
+      function syncTab(key) {
+        var hidden = bar.parentNode && bar.parentNode.querySelector('input[name="tab"]');
+        if (hidden) hidden.value = key;
+      }
       Array.prototype.forEach.call(buttons, function (b, i) {
-        b.addEventListener("click", function () { show(b.getAttribute("data-tab-target")); });
+        b.addEventListener("click", function () { var k = b.getAttribute("data-tab-target"); show(k); syncTab(k); });
         b.addEventListener("keydown", function (e) {
           if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
           e.preventDefault();
           var next = buttons[(i + (e.key === "ArrowRight" ? 1 : buttons.length - 1)) % buttons.length];
           next.focus();
-          show(next.getAttribute("data-tab-target"));
+          var k = next.getAttribute("data-tab-target");
+          show(k); syncTab(k);
         });
       });
       var initial = bar.querySelector("[data-tab-target].active") || buttons[0];
@@ -1492,6 +1500,50 @@
   var bodyEl = document.getElementById("app-modal-body");
   var lastFocus = null;
   var pendingForm = null;
+  var discardArmed = false;
+
+  // True when the user changed a field in the open dialog but has not saved:
+  // the close paths then ask first, instead of losing the work silently.
+  // Submit (save, plain or ajax) clears the flag, so a successful save still
+  // closes without a prompt and a failed save that re-renders with an error
+  // stays editable.
+  function formDirty() {
+    var form = bodyEl.querySelector('[data-position-form]');
+    return !!(form && form.getAttribute('data-dirty') === '1');
+  }
+  function requestClose() {
+    if (!formDirty()) { closeModal(); return; }
+    if (discardArmed) return;
+    discardArmed = true;
+    var text = modal.getAttribute('data-discard-text') || 'Unsaved changes will be lost.';
+    var yes = modal.getAttribute('data-discard-yes') || 'Discard';
+    var box = document.createElement('div');
+    box.className = 'modal-confirm';
+    box.setAttribute('data-discard-confirm', '1');
+    var p = document.createElement('p');
+    p.style.margin = '0 0 4px';
+    p.textContent = text;
+    var actions = document.createElement('div');
+    actions.className = 'actions';
+    actions.style.marginTop = '14px';
+    var no = document.createElement('button');
+    no.type = 'button';
+    no.className = 'btn secondary';
+    no.setAttribute('data-discard-no', '1');
+    no.textContent = modal.getAttribute('data-cancel') || 'Cancel';
+    var y = document.createElement('button');
+    y.type = 'button';
+    y.className = 'btn danger';
+    y.setAttribute('data-discard-yes-btn', '1');
+    y.textContent = yes;
+    actions.appendChild(no);
+    actions.appendChild(y);
+    box.appendChild(p);
+    box.appendChild(actions);
+    bodyEl.appendChild(box);
+    if (box.scrollIntoView) box.scrollIntoView({ block: 'nearest' });
+    no.focus();
+  }
 
   function openModal(title, size) {
     closeDatePicker();
@@ -1507,6 +1559,7 @@
     modal.hidden = true;
     bodyEl.innerHTML = "";
     pendingForm = null;
+    discardArmed = false;
     document.body.style.overflow = "";
     if (lastFocus && lastFocus.focus) lastFocus.focus();
     lastFocus = null;
@@ -1542,11 +1595,19 @@
 
   modal.addEventListener("click", function (e) {
     var el = e.target;
-    if (el && el.closest && el.closest("[data-close]")) closeModal();
+    if (!el || !el.closest) return;
+    if (el.closest("[data-discard-yes-btn]")) { closeModal(); return; }
+    if (el.closest("[data-discard-no]")) {
+      var box = el.closest('[data-discard-confirm]');
+      if (box) box.remove();
+      discardArmed = false;
+      return;
+    }
+    if (el.closest("[data-close]")) requestClose();
   });
   document.addEventListener("keydown", function (e) {
     if (modal.hidden) return;
-    if (e.key === "Escape") { closeModal(); return; }
+    if (e.key === "Escape") { requestClose(); return; }
     if (e.key !== "Tab") return;
     // Keep keyboard focus inside the dialog while it is open.
     var items = card.querySelectorAll('a[href], button:not([disabled]), input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])');
@@ -1870,6 +1931,7 @@
 
   function setModalHtml(doc) {
     bodyEl.innerHTML = "";
+    discardArmed = false;
     // A re-rendered form (validation error, or edit after add) starts at the
     // top so the error summary is not left scrolled out of view.
     bodyEl.scrollTop = 0;
@@ -1889,6 +1951,17 @@
     initChurchPosition(bodyEl);
     initTabs(bodyEl);
     initRoleChips(bodyEl);
+    // Position dialog: any edit marks the form dirty (checking against the
+    // loaded values would mistake a cascade-cleared select for work), and a
+    // submit clears it so a save that lands still closes without asking.
+    var posForm = bodyEl.querySelector('[data-position-form]');
+    if (posForm && !posForm.getAttribute('data-dirty-bound')) {
+      posForm.setAttribute('data-dirty-bound', '1');
+      var markDirty = function () { posForm.setAttribute('data-dirty', '1'); };
+      posForm.addEventListener('input', markDirty);
+      posForm.addEventListener('change', markDirty);
+      posForm.addEventListener('submit', function () { posForm.removeAttribute('data-dirty'); });
+    }
     initPhotoInputs(bodyEl);
     initStrengthMeters(bodyEl);
   }

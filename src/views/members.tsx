@@ -968,7 +968,7 @@ export function MemberPositionForm(props: PositionFormProps) {
       </div>
       <p class="hint position-intro">{t("org.positionIntro")}</p>
       {error && <div class="flash err">{error}</div>}
-      <form method="post" action={`/members/${member.id}/position`} data-flash-ok="member-position">
+      <form method="post" action={`/members/${member.id}/position`} data-flash-ok="member-position" data-position-form>
         {/* Keeps the pane the dialog was opened on when the save comes back with
             a validation error. */}
         <input type="hidden" name="tab" value={firstTab} />

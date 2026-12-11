@@ -199,6 +199,9 @@ export function Layout({ title, lang, user, perms, active, flash, bodyClass, foo
           hidden
           data-confirm-title={t("modal.confirmTitle")}
           data-yes={t("modal.confirmYes")}
+          data-discard-title={t("modal.discardTitle")}
+          data-discard-text={t("modal.discardText")}
+          data-discard-yes={t("modal.discardYes")}
           data-cancel={t("form.cancel")}
           data-loading={t("modal.loading")}
         >
