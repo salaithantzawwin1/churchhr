@@ -4302,8 +4302,9 @@ a.audit-entity.is-link:hover { background: var(--chip-brand-bg); text-decoration
   .members-tbl td[data-col="name"] {
     position: static; left: auto; z-index: auto; background: transparent; box-shadow: none;
     grid-column: 1 / -1; max-width: none; overflow: visible;
-    /* Leaves room for the checkbox and the edit action in the top corner. */
-    padding: 0 84px 8px 0; margin-bottom: 2px;
+    /* Leaves room for the checkbox and the two icon actions in the top corner:
+       48px of icons plus a 6px gap, measured from the card's content edge. */
+    padding: 0 108px 8px 0; margin-bottom: 2px;
     border-bottom: 1px solid var(--hairline);
     font-size: 15.5px; white-space: normal;
   }
@@ -4319,7 +4320,9 @@ a.audit-entity.is-link:hover { background: var(--chip-brand-bg); text-decoration
   /* The cards stack, so phone and township fit again; on a phone those are the
      two fields people look a member up by. */
   .members-tbl tbody :is(td)[data-col="phone"],
-  .members-tbl tbody :is(td)[data-col="township"] { display: block; }
+  .members-tbl tbody :is(td)[data-col="township"] {
+    display: block; white-space: normal; overflow-wrap: anywhere;
+  }
   /* Home cell is one of the facts you scan for on a phone, so it keeps its own
      full-width line instead of being hidden below 520px. */
   .members-tbl tbody td[data-col="homeCell"] { grid-column: 1 / -1; }
