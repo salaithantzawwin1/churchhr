@@ -1175,6 +1175,7 @@ organizationRoutes.get("/departments", requirePermission("options.manage"), asyn
       lang={c.get("lang")} departments={await loadAdminDepartments(db, scope)}
       positionDefs={await loadPositionDefs(db)} leaders={await loadDepartmentLeaders(db, scope)}
       canManage={scope.scopeAll}
+      page={intParam(c.req.query("page"))}
     />,
   );
 });
@@ -2275,6 +2276,7 @@ organizationRoutes.get("/pastors", requireAnyPermission("pastors.view", "pastors
       regions={await orgRegions(db, scope, c.get("lang"))}
       q={listQuery(c.req.query("q"))} status={listStatus(c.req.query("status"))}
       region={intParam(c.req.query("region"))}
+      page={intParam(c.req.query("page"))}
     />,
   );
 });

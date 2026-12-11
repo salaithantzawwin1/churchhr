@@ -4,13 +4,12 @@ import { eq, sql } from "drizzle-orm";
 import type { AppEnv } from "../env";
 import { getDb, type DB } from "../db/client";
 import { users, loginAttempts } from "../db/schema";
-import { hashPassword, parseIterations, verifyPassword } from "../auth";
+import { hashIterations, hashPassword, parseIterations, verifyPassword } from "../auth";
 import { checkPasswordPolicy } from "../password";
 import { logAudit } from "../audit";
 import { isHttpsRequest } from "../util";
 import {
   getSessionUser,
-  SESSION_TTL_SECONDS,
   createSession,
   destroySession,
   nowSeconds,
@@ -21,15 +20,21 @@ import { LoginPage, ProfilePage } from "../views/auth";
 import { getDict } from "../i18n";
 import type { Flash } from "../views/layout";
 import { loadBranding } from "../branding";
+import { loadIdleTimeoutMinutes, loadSessionTtlDays } from "../settings";
 import { clearAccessCache, forgetSession, rememberDisplayName } from "../middleware";
 
 const MAX_FAILED_ATTEMPTS = 10;
 const LOCK_SECONDS = 600;
 const LAST_USER_COOKIE = "last_user";
 const LAST_USER_MAX_AGE = 60 * 60 * 24 * 365;
-/** "Save password" keeps the session on this device; otherwise the cookie dies
- * with the browser so reopening it requires signing in again. */
-const REMEMBER_TTL_SECONDS = 60 * 60 * 24 * 30;
+/** Why the visitor is on the login page. public/app.js sets it just before the
+ * idle logout, so it survives the redirect chain (a dead session sends
+ * /logout?auto=1 straight to /login, which drops any query). GET /login shows
+ * the warning once and deletes it. */
+const LOGOUT_REASON_COOKIE = "logout_reason";
+/** "Save password" keeps the session cookie on this device; otherwise the
+ * cookie dies with the browser so reopening it requires signing in again.
+ * Either way the total lifetime is the administrator's session setting. */
 
 // Per-IP sliding window: at most 10 attempts inside 10 minutes, else 15-min wait.
 const IP_WINDOW_SECONDS = 600;
@@ -63,9 +68,12 @@ publicAuthRoutes.get("/login", async (c) => {
     const user = await getSessionUser(db, token);
     if (user) return c.redirect(user.mustChangePassword ? "/profile?msg=change" : "/", 302);
   }
-  // Bounced back by the client-side idle timer?
+  // Bounced back by the client-side idle timer? Show the warning once, then
+  // drop the marker so a later visit to /login stays quiet.
   const t = getDict(c.get("lang"));
-  const flash = c.req.query("msg") === "auto-logout"
+  const autoLoggedOut = getCookie(c, LOGOUT_REASON_COOKIE) === "idle";
+  if (autoLoggedOut) deleteCookie(c, LOGOUT_REASON_COOKIE, { path: "/" });
+  const flash = autoLoggedOut
     ? { kind: "warn" as const, text: t("login.autoLogout") }
     : undefined;
   // Remember only a username that actually signed in (set on success below).
@@ -76,6 +84,16 @@ publicAuthRoutes.get("/login", async (c) => {
   }
   const branding = await loadBranding(getDb(c.env));
   return c.html(<LoginPage lang={lang} flash={flash} username={lastUser} branding={branding} />);
+});
+
+/** Auto-logout delay for public/app.js, set in Administration → Auto logout.
+ *  Public and identical for every visitor: it holds no personal data. */
+publicAuthRoutes.get("/session-config", async (c) => {
+  const minutes = await loadIdleTimeoutMinutes(getDb(c.env));
+  return c.json({ idleSeconds: minutes * 60 }, 200, {
+    "Cache-Control": "no-store",
+    "X-Robots-Tag": "noindex",
+  });
 });
 
 /** Public brand mark: the photo set in Administration → Login branding. */
@@ -157,17 +175,30 @@ publicAuthRoutes.post("/login", async (c) => {
   }
 
   await db.update(users).set({ failedAttempts: 0, lockedUntil: 0 }).where(eq(users.id, user.id));
+  // Upgrade the stored hash when PBKDF2_ITERATIONS has been raised since this
+  // account last chose a password. The password is already verified in memory,
+  // so this costs one more derivation on that account's first sign-in and no
+  // migration or forced reset is needed.
+  const targetIterations = parseIterations(c.env.PBKDF2_ITERATIONS);
+  const storedIterations = hashIterations(user.passwordHash);
+  if (storedIterations !== null && storedIterations < targetIterations) {
+    await db
+      .update(users)
+      .set({ passwordHash: await hashPassword(password, targetIterations) })
+      .where(eq(users.id, user.id));
+  }
   // A good sign-in clears this address's recent failures: an office shares one
   // public IP, so one person's typos must not lock everybody else out.
   await db.all(sql`DELETE FROM login_attempts WHERE ip = ${ip}`);
-  const token = await createSession(db, user.id, remember ? REMEMBER_TTL_SECONDS : SESSION_TTL_SECONDS);
+  const ttlSeconds = (await loadSessionTtlDays(db)) * 24 * 60 * 60;
+  const token = await createSession(db, user.id, ttlSeconds);
   setCookie(c, "session", token, {
     path: "/",
     httpOnly: true,
     sameSite: "Lax",
     // No maxAge unless the user asked to save it: a browser-session cookie
     // stops the app from silently signing in when the browser is reopened.
-    ...(remember ? { maxAge: REMEMBER_TTL_SECONDS } : {}),
+    ...(remember ? { maxAge: ttlSeconds } : {}),
     secure: isHttpsRequest(c),
   });
   setCookie(c, LAST_USER_COOKIE, encodeURIComponent(user.username), {
@@ -177,6 +208,7 @@ publicAuthRoutes.post("/login", async (c) => {
     maxAge: LAST_USER_MAX_AGE,
     secure: isHttpsRequest(c),
   });
+  deleteCookie(c, LOGOUT_REASON_COOKIE, { path: "/" });
   await purgeExpiredSessions(db);
   await logAudit(db, {
     action: "login.success",
@@ -199,7 +231,8 @@ profileRoutes.get("/logout", async (c) => {
   if (token) await destroySession(db, token);
   forgetSession(token);
   deleteCookie(c, "session", { path: "/" });
-  return c.redirect(c.req.query("auto") ? "/login?msg=auto-logout" : "/login", 302);
+  // The idle timer already marked the reason in a cookie; nothing to add here.
+  return c.redirect("/login", 302);
 });
 
 profileRoutes.post("/logout", async (c) => {

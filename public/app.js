@@ -150,6 +150,110 @@
     }, { passive: true });
   })();
 
+  // Row overflow menus on the member list (Assign / Delete live inside):
+  // close on an outside click or Escape, like the Administration dropdown.
+  // Reports filter chips: Mine/Team and the quick ranges fill the same form
+  // and submit it, so the active status/author/scope filters stay in place.
+  // The Mine/Team buttons are native submit buttons, so the form still
+  // works without this script; only the quick ranges need it. One delegated
+  // listener handles both groups, plus Enter on a focused chip.
+  (function initReportsFilter() {
+    function formFor(el) { return el && el.closest ? el.closest("form.reports-filter") : null; }
+    function submit(form) {
+      if (form.requestSubmit) form.requestSubmit();
+      else form.submit();
+    }
+    function applyScope(btn) {
+      var form = formFor(btn);
+      if (!form) return;
+      // The button is a native submit button carrying name="scope"; submitting
+      // the form activates that same button, so one scope value goes out.
+      if (form.requestSubmit) form.requestSubmit(btn);
+      else submit(form);
+    }
+    function applyRange(btn) {
+      var form = formFor(btn);
+      if (!form) return;
+      var from = form.querySelector('[name="from"]');
+      var to = form.querySelector('[name="to"]');
+      if (from) from.value = btn.getAttribute("data-from") || "";
+      if (to) to.value = btn.getAttribute("data-to") || "";
+      submit(form);
+    }
+    document.addEventListener("click", function (e) {
+      var scopeBtn = e.target.closest ? e.target.closest("[data-reports-scope]") : null;
+      if (scopeBtn) { applyScope(scopeBtn); return; }
+      var rangeBtn = e.target.closest ? e.target.closest("[data-reports-range]") : null;
+      if (rangeBtn) applyRange(rangeBtn);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter") return;
+      var scopeBtn = e.target.closest ? e.target.closest("[data-reports-scope]") : null;
+      if (scopeBtn) { e.preventDefault(); applyScope(scopeBtn); }
+    });
+  })();
+
+  (function initRowMenus() {
+    // A menu near the bottom of the screen would open below the fold and
+    // the user would have to scroll to reach its last actions. Open it
+    // upward (or clamp it into view) whenever the below position would run
+    // past the viewport edge, so every item stays on screen.
+    function placeMenu(details) {
+      var list = details.querySelector(".row-menu-list");
+      if (!list) return;
+      list.classList.remove("menu-up");
+      list.style.maxHeight = "";
+      list.style.overflowY = "";
+      var trigger = details.getBoundingClientRect();
+      var menu = list.getBoundingClientRect();
+      var margin = 8;
+      var vh = window.innerHeight || document.documentElement.clientHeight;
+      var vw = window.innerWidth || document.documentElement.clientWidth;
+      if (menu.bottom > vh - margin && menu.height > 0) {
+        // Not enough room below: try above the trigger instead.
+        var aboveTop = trigger.top - menu.height - 6;
+        if (aboveTop >= margin) list.classList.add("menu-up");
+        else if (vh - margin * 2 > 0) {
+          list.style.maxHeight = (vh - margin * 2) + "px";
+          list.style.overflowY = "auto";
+        }
+      }
+      menu = list.getBoundingClientRect();
+      if (menu.right > vw - margin) {
+        var shift = menu.right - (vw - margin);
+        var cur = parseFloat(window.getComputedStyle(list).right) || 0;
+        list.style.right = (cur + shift) + "px";
+      } else if (menu.left < margin) {
+        var shiftL = margin - menu.left;
+        var curL = parseFloat(window.getComputedStyle(list).right) || 0;
+        list.style.right = Math.max(0, curL - shiftL) + "px";
+      }
+    }
+    document.addEventListener("click", function (e) {
+      document.querySelectorAll("details.row-menu[open]").forEach(function (d) {
+        if (!d.contains(e.target)) d.open = false;
+      });
+      var summary = e.target.closest ? e.target.closest("details.row-menu > summary") : null;
+      if (summary) {
+        var details = summary.closest("details.row-menu");
+        // The native toggle runs after this handler; place on the next frame.
+        if (details) window.requestAnimationFrame(function () { placeMenu(details); });
+      }
+    });
+    document.addEventListener("toggle", function (e) {
+      var d = e.target;
+      if (d && d.classList && d.classList.contains("row-menu") && d.open) placeMenu(d);
+    }, true);
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      document.querySelectorAll("details.row-menu[open]").forEach(function (d) {
+        d.open = false;
+        var summary = d.querySelector("summary");
+        if (summary) summary.focus();
+      });
+    });
+  })();
+
   // Caps Lock warning under password fields. The browser only exposes the
   // Caps Lock state on keyboard events, so sync it while typing and hide it
   // again when the field loses focus.
@@ -310,16 +414,33 @@
   // resumed/checked on return, since browsers throttle background timers.
   (function initIdleLogout() {
     var secs = parseInt(document.body.getAttribute("data-idle-seconds") || "0", 10);
-    if (!secs || secs < 30) return;
+    if (!secs || secs < 30) secs = 0;
     var last = Date.now();
     var timer = null;
     function logout() {
+      if (timer) clearTimeout(timer);
       timer = null;
+      // The login page shows the "logged out after inactivity" warning when it
+      // sees this marker, then deletes it. A cookie survives the redirect.
+      try {
+        document.cookie = "logout_reason=idle; Path=/; Max-Age=60; SameSite=Lax" +
+          (location.protocol === "https:" ? "; Secure" : "");
+      } catch (e) {}
       location.assign("/logout?auto=1");
     }
     function arm() {
       if (timer) clearTimeout(timer);
+      if (!secs) return;
       timer = setTimeout(logout, secs * 1000);
+    }
+    // The delay is an administrator setting, so the saved value replaces the
+    // one the page rendered with. Ignores anything under half a minute.
+    function applySeconds(next) {
+      var n = parseInt(next, 10);
+      if (!n || n < 30) return;
+      secs = n;
+      last = Date.now();
+      arm();
     }
     function activity() {
       last = Date.now();
@@ -332,12 +453,20 @@
       document.addEventListener("visibilitychange", function () {
         if (!document.hidden) {
           // Just came back: any activity before the idle window closed resets it.
-          if (Date.now() - last < secs * 1000) arm();
-          else location.assign("/logout?auto=1");
+          if (!secs || Date.now() - last < secs * 1000) arm();
+          else logout();
         }
       });
     }
     arm();
+    if (window.fetch) {
+      try {
+        fetch("/session-config", { headers: { accept: "application/json" }, credentials: "same-origin" })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (cfg) { if (cfg) applySeconds(cfg.idleSeconds); })
+          .catch(function () {});
+      } catch (e) {}
+    }
   })();
 
   // Manual dark/light toggle — dark is the product default, and the explicit
@@ -1414,7 +1543,11 @@
     Array.prototype.forEach.call(root.querySelectorAll("[data-tabs]"), function (bar) {
       if (bar.getAttribute("data-tabs-bound")) return;
       bar.setAttribute("data-tabs-bound", "1");
-      var wrap = bar.parentNode;
+      // The bar can sit in a row of its own (the position sheet keeps an info
+      // dot beside it), so panes are looked up from the form the bar belongs to
+      // rather than its immediate parent; without a form the parent still wraps
+      // both the bar and its panes.
+      var wrap = bar.closest("form") || bar.parentNode;
       var buttons = bar.querySelectorAll("[data-tab-target]");
       var panes = wrap.querySelectorAll("[data-tab-pane]");
       if (!buttons.length) return;
@@ -1551,6 +1684,9 @@
     titleEl.textContent = title || "";
     card.classList.toggle("sm", size === "sm");
     card.classList.toggle("md", size === "md");
+    // A sheet keeps its 520px column on desktop and sits on the bottom edge on
+    // a phone; the other sizes stay centred everywhere.
+    card.classList.toggle("sheet", size === "sheet");
     modal.hidden = false;
     document.body.style.overflow = "hidden";
   }
@@ -1604,6 +1740,19 @@
       return;
     }
     if (el.closest("[data-close]")) requestClose();
+  });
+  // Priority steppers are rendered inside the modal body, so one delegated
+  // listener covers every sheet. The buttons step the native number input, so
+  // typing, arrow keys and form submission keep working unchanged.
+  document.addEventListener("click", function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest(".stepper-btn[data-step]") : null;
+    if (!btn) return;
+    var stepper = btn.closest(".priority-stepper");
+    var input = stepper ? stepper.querySelector('input[type="number"]') : null;
+    if (!input) return;
+    e.preventDefault();
+    if (Number(btn.getAttribute("data-step")) > 0) input.stepUp(); else input.stepDown();
+    input.dispatchEvent(new Event("change", { bubbles: true }));
   });
   document.addEventListener("keydown", function (e) {
     if (modal.hidden) return;
@@ -2259,6 +2408,9 @@
   (function initFlash() {
     var flash = document.querySelector(".flash");
     if (!flash) return;
+    // A flash that carries data-persist (the idle-logout warning) stays until
+    // the visitor acts on it, so it must not fade or drop its query here.
+    if (flash.hasAttribute("data-persist")) return;
     try {
       var url = new URL(location.href);
       if (url.searchParams.has("ok") || url.searchParams.has("err")) {

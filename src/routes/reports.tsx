@@ -256,18 +256,31 @@ reportsRoutes.get("/", requirePermission("reports.view"), async (c) => {
         WHERE ${scopeCond(scope)}
         ORDER BY username`)
     : [];
+  // The caller gets one report per day: once today is already submitted or
+  // reviewed, the New button closes instead of offering a duplicate.
+  const today = todayInYangon();
+  const todayRowsP = perms.has("reports.create")
+    ? db.all<{ id: number; status: string }>(sql`
+        SELECT ar.id, ar.status FROM activity_reports ar
+        WHERE ar.author_id = ${user.id} AND ar.report_date = ${today}
+        LIMIT 1`)
+    : [];
 
   // Count, page rows, the review backlog and the author filter are independent:
   // one wait instead of four round-trips.
-  const [countRows, rows, awaitingRows, authorRows] = await Promise.all([
+  const [countRows, rows, awaitingRows, authorRows, todayRows] = await Promise.all([
     db.all<{ n: number }>(sql`
       SELECT COUNT(*) AS n FROM activity_reports ar WHERE ${cond}`),
     rowsP,
     awaitingRowsP,
     authorRowsP,
+    todayRowsP,
   ]);
   const total = countRows[0]?.n ?? 0;
   const awaiting = awaitingRows[0]?.n ?? 0;
+  const todayRow = todayRows[0];
+  const todaySubmitted = !!todayRow && todayRow.status !== "draft";
+  const todayReportId = todaySubmitted ? todayRow.id : null;
 
   return c.html(
     <ReportsListPage
@@ -276,6 +289,7 @@ reportsRoutes.get("/", requirePermission("reports.view"), async (c) => {
       quickRanges={quickRanges(todayInYangon(), getDict(lang))}
       canCreate={perms.has("reports.create")} canReview={canReview}
       awaiting={awaiting} authors={authorRows} authorId={authorId}
+      todaySubmitted={todaySubmitted} todayReportId={todayReportId}
     />,
   );
 });

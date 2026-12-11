@@ -171,7 +171,7 @@ function userForm(v: {
               <span class="field-tip" data-tip={pwHint}
                 data-tip-on={v.id === undefined ? pwForced : undefined}
                 data-tip-off={v.id === undefined ? pwBase : undefined}>
-                <button type="button" class="field-tip-btn" aria-label={pwHint} title={pwHint}>i</button>
+                <button type="button" class="field-tip-btn" aria-label={pwHint}>i</button>
               </span>
             </span>
             <div class="pw-row">
@@ -233,8 +233,12 @@ function userForm(v: {
         </div>
       </fieldset>
       <fieldset class="form-section">
-        <legend>{t("adm.homeCellScope")}</legend>
-        <p class="hint">{t("adm.homeCellScopeHint")}</p>
+        <legend>
+          {t("adm.homeCellScope")}
+          {/* The rule is long and read once: keep it in a tooltip. */}
+          <span class="tip" role="note" tabindex={0}
+            title={t("adm.homeCellScopeHint")} aria-label={t("adm.homeCellScopeHint")}>i</span>
+        </legend>
         <div class="check-grid" data-cell-scope>
           {props.homeCells.map((cell) => (
             <label class="check-chip" data-state={String(cell.regionId ?? 0)}>

@@ -3,7 +3,7 @@ import type { Flash } from "./layout";
 import type { SessionUser } from "../session";
 import type { OptionRow } from "../lookup";
 import { ageFromDate, formatPhone, optionLabel, optionText, qs, todayInYangon } from "../util";
-import { BLOOD_TYPES, GENDERS, GENDERS_EN, GENDERS_KR, MARITAL_STATUSES, MARITAL_STATUSES_EN, MARITAL_STATUSES_KR, STATUSES, STATUSES_EN, STATUSES_KR } from "../enums";
+import { GENDERS, GENDERS_EN, GENDERS_KR, MARITAL_STATUSES, MARITAL_STATUSES_EN, MARITAL_STATUSES_KR, STATUSES, STATUSES_EN, STATUSES_KR } from "../enums";
 import { getDict, pluralLabel, type Lang } from "../i18n";
 import { HOPE_SCHOOL } from "../pastor-children";
 import type { EnrolmentRow } from "../student-enrolments";
@@ -15,6 +15,7 @@ import { departmentName, type DepartmentRow } from "../departments";
 import { EditIcon, TrashIcon } from "./action-icons";
 import { auditActionLabel, stamp as auditStamp, type ActivityRow } from "./audit";
 import { DuplicateWarning, type DuplicateCandidate } from "./duplicate-warning";
+import { Pager } from "./pager";
 
 /** Re-exported so route modules keep importing it from the members view. */
 export type { DuplicateCandidate };
@@ -47,6 +48,8 @@ export type MemberListItem = {
   school_year?: string | null;
   has_photo?: number | boolean;
   updated_at?: number;
+  /** Another in-scope member shares the same name, phone, NRC or birth date. */
+  possible_duplicate?: number | boolean;
 };
 
 export type FilterMissing = "family_group" | "home_cell" | "phone" | "dob";
@@ -158,6 +161,16 @@ export function MembersListPage(props: ListProps) {
   const canCreate = perms.has("members.create");
   const canUpdate = perms.has("members.update");
   const canDelete = perms.has("members.delete");
+  // An administrator manages accounts and roles; only that account gets the
+  // duplicate warning in the list.
+  const canWarnDuplicate = perms.has("users.manage");
+  // One way to show a blank cell everywhere in the list: gender, age (0 years
+  // old included), phone, marital status, home cell, group, family group,
+  // fellowship and sector all read as a dash when there is nothing to show.
+  const cellText = (value: string | null | undefined) => {
+    const text = (value ?? "").trim();
+    return text ? text : "—";
+  };
   const canExport = perms.has("members.export");
   const canImport = perms.has("members.import");
   const cols = LIST_COLS(t);
@@ -445,37 +458,31 @@ export function MembersListPage(props: ListProps) {
             {rows.map((m) => (
               <tr>
                 <td style="width:28px"><input type="checkbox" class="bulk-check" form="bulk-form" value={String(m.id)} aria-label={m.name_myanmar || m.name_english || `#${m.id}`} /></td>
-                <td data-col="id" data-label={colLabel("id")}>{m.member_code ?? `#${m.id}`}</td>
+                <td data-col="id" data-label={colLabel("id")}>{m.member_code?.trim() ? m.member_code : `#${m.id}`}</td>
                 <td data-col="name">
                   {m.has_photo ? (
                     <img class="list-avatar" src={`/members/${m.id}/photo?v=${m.updated_at ?? ""}`} alt="" width="28" height="28" loading="lazy" />
                   ) : null}
-                  <a href={`/members/${m.id}`}>{m.name_myanmar || m.name_english || t("members.noName")}</a>
+                  <a href={`/members/${m.id}`}>{m.name_myanmar?.trim() || m.name_english?.trim() || t("members.noName")}</a>
                   {m.name_myanmar && m.name_english && <span class="muted small" style="margin-left:6px">{m.name_english}</span>}
                   {(m.positions || canUpdate) && (
                     <span class="member-role-inline">
                       {roleBadges(m.positions, canUpdate ? { memberId: m.id } : undefined)}
-                      {canUpdate && !m.positions && (
-                        <a class="position-edit js-edit-modal" href={`/members/${m.id}/position`}
-                          data-modal-title={t("org.assignTitle")} data-modal-size="md">
-                          {t("org.assign")}
-                        </a>
-                      )}
                     </span>
                   )}
                 </td>
-                <td data-col="gender" data-label={colLabel("gender")}>{m.gender ? (G[m.gender] ?? m.gender) : ""}</td>
-                <td data-col="age" data-label={colLabel("age")}>{ageFromDate(m.date_of_birth) ?? ""}</td>
-                <td data-col="phone" data-label={colLabel("phone")}>{formatPhone(m.phone)}</td>
-                <td data-col="state" data-label={colLabel("state")}>{isEn && m.state_name_en ? m.state_name_en : m.state_name}</td>
-                <td data-col="township" data-label={colLabel("township")}>{m.township ?? ""}</td>
+                <td data-col="gender" data-label={colLabel("gender")}>{m.gender ? (G[m.gender] ?? cellText(m.gender)) : "—"}</td>
+                <td data-col="age" data-label={colLabel("age")}>{(() => { const a = ageFromDate(m.date_of_birth); return a === null || a === 0 ? "—" : String(a); })()}</td>
+                <td data-col="phone" data-label={colLabel("phone")}>{cellText(formatPhone(m.phone))}</td>
+                <td data-col="state" data-label={colLabel("state")}>{cellText(isEn && m.state_name_en ? m.state_name_en : m.state_name)}</td>
+                <td data-col="township" data-label={colLabel("township")}>{cellText(m.township)}</td>
                 <td data-col="school" data-label={colLabel("school")} class="school-cell">
                   {m.school_kind ? (
                     <>
                       {m.school_kind === "hope" ? (
                         <span class="badge active">{HOPE_SCHOOL}</span>
                       ) : (
-                        <span>{m.school_name || t("edu.other")}</span>
+                        <span>{cellText(m.school_name || t("edu.other"))}</span>
                       )}
                       <span class="muted small school-meta">
                         {[m.school_grade, m.school_year].filter(Boolean).join(" · ")}
@@ -485,25 +492,17 @@ export function MembersListPage(props: ListProps) {
                     <span class="muted small">—</span>
                   )}
                 </td>
-                <td data-col="marital" data-label={colLabel("marital")}>{m.marital_status ? (M[m.marital_status] ?? m.marital_status) : ""}</td>
-                <td data-col="homeCell" data-label={colLabel("homeCell")}>{m.home_cell ?? ""}</td>
+                <td data-col="marital" data-label={colLabel("marital")}>{m.marital_status ? (M[m.marital_status] ?? cellText(m.marital_status)) : "—"}</td>
+                <td data-col="homeCell" data-label={colLabel("homeCell")}>{cellText(m.home_cell)}</td>
                 <td data-col="role" class="position-cell" data-label={colLabel("role")}>
                   {m.positions
                     ? roleBadges(m.positions, canUpdate ? { memberId: m.id } : undefined)
                     : <span class="muted small">—</span>}
-                  {canUpdate && !m.positions && (
-                    <a
-                      class="position-edit js-edit-modal"
-                      href={`/members/${m.id}/position`}
-                      data-modal-title={t("org.assignTitle")}
-                      data-modal-size="md"
-                    >{t("org.assign")}</a>
-                  )}
                 </td>
-                <td data-col="group" data-label={colLabel("group")}>{m.group_label ?? ""}</td>
-                <td data-col="familyGroup" data-label={colLabel("familyGroup")}>{optionLabel(m.family_group_code, m.family_group)}</td>
-                <td data-col="fellowship" data-label={colLabel("fellowship")}>{m.fellowship ?? ""}</td>
-                <td data-col="sector" data-label={colLabel("sector")}>{m.sector ?? ""}</td>
+                <td data-col="group" data-label={colLabel("group")}>{cellText(m.group_label)}</td>
+                <td data-col="familyGroup" data-label={colLabel("familyGroup")}>{cellText(optionLabel(m.family_group_code, m.family_group))}</td>
+                <td data-col="fellowship" data-label={colLabel("fellowship")}>{cellText(m.fellowship)}</td>
+                <td data-col="sector" data-label={colLabel("sector")}>{cellText(m.sector)}</td>
                 <td data-col="status" data-label={colLabel("status")}><span class={`badge ${m.status}`}>{S[m.status] ?? m.status}</span></td>
                 <td class="row-actions-cell" data-label="">
                   <div class="row-icon-actions">
@@ -513,13 +512,27 @@ export function MembersListPage(props: ListProps) {
                         <EditIcon />
                       </a>
                     )}
-                    {canDelete && (
-                      <form method="post" action={`/members/${m.id}/delete`} data-confirm={t("detail.confirmDelete")}>
-                        <button class="btn sm outline-danger icon-btn" type="submit" title={t("members.delete")} aria-label={t("members.delete")}>
-                          <TrashIcon />
-                        </button>
-                      </form>
-                    )}
+                    {canWarnDuplicate && m.possible_duplicate ? (
+                      <a class="dup-badge" href={`/members/${m.id}`} title={t("members.possibleDuplicate")} aria-label={t("members.possibleDuplicate")}>!</a>
+                    ) : null}
+                    <details class="row-menu">
+                      <summary class="btn sm secondary icon-btn row-menu-btn" aria-label={t("members.moreActions")} title={t("members.moreActions")}>
+                        <span aria-hidden="true">⋯</span>
+                      </summary>
+                      <div class="row-menu-list">
+                        <a class="js-edit-modal" href={`/members/${m.id}/edit`} data-modal-title={t("form.editTitle")}>{t("members.edit")}</a>
+                        {canUpdate && (
+                          <a class="js-edit-modal" href={`/members/${m.id}/position`} data-modal-title={t("org.assignTitle")} data-modal-size="md">
+                            {m.positions ? t("org.changePosition") : t("org.assignPosition")}
+                          </a>
+                        )}
+                        {canDelete && (
+                          <form method="post" action={`/members/${m.id}/delete`} data-confirm={t("detail.confirmDelete")}>
+                            <button class="btn sm outline-danger" type="submit">{t("members.delete")}</button>
+                          </form>
+                        )}
+                      </div>
+                    </details>
                   </div>
                 </td>
               </tr>
@@ -528,13 +541,8 @@ export function MembersListPage(props: ListProps) {
         </table>
       </div>
 
-      {pages > 1 && (
-        <div class="actions" style="justify-content:center">
-          {page > 1 && <a class="btn secondary" href={`/members${filterQs(f, page - 1)}${sort && SORTABLE.has(sort) ? `&sort=${sort}&dir=${dir}` : ""}`}>{t("members.prev")}</a>}
-          <span class="muted">{t("members.page")} {page} / {pages}</span>
-          {page < pages && <a class="btn secondary" href={`/members${filterQs(f, page + 1)}${sort && SORTABLE.has(sort) ? `&sort=${sort}&dir=${dir}` : ""}`}>{t("members.next")}</a>}
-        </div>
-      )}
+      <Pager page={page} pages={pages} lang={lang}
+        href={(n) => `/members${filterQs(f, n)}${sort && SORTABLE.has(sort) ? `&sort=${sort}&dir=${dir}` : ""}`} />
     </Layout>
   );
 }
@@ -709,25 +717,22 @@ export function MemberFormFragment(props: FormProps & { modal?: boolean }) {
             </label>
             <label class="field">
               <span class="lbl">{t("form.blood")}</span>
-              <select name="blood_type">
+              <select name="blood_type" data-region-filter="1">
                 <option value="">{t("form.choose")}</option>
                 {(() => {
-                  // The std eight always stay selectable; managed options (with
-                  // their code) are merged on top of them, replacing a std entry
-                  // when the label matches, so enabling one managed blood type
-                  // never hides the rest of the list.
-                  const rows = BLOOD_TYPES.map((b) => ({ value: b, text: b }));
-                  for (const o of options.blood_type ?? []) {
-                    const key = o.label.trim().toLowerCase();
-                    const at = rows.findIndex((r) => r.value.trim().toLowerCase() === key);
-                    const row = { value: o.label, text: optionText(o.code, o.label) };
-                    if (at >= 0) rows[at] = row;
-                    else rows.push(row);
-                  }
+                  // Dropdown option management owns the list: a disabled blood
+                  // type is not offered here.
+                  const rows = (options.blood_type ?? []).map((o) => ({
+                    value: o.label, text: optionText(o.code, o.label),
+                    region: o.regionId === 0 ? "" : String(o.regionId),
+                  }));
+                  // Keep the record's own value even after it is disabled.
                   if (v.blood_type && !rows.some((r) => r.value === v.blood_type)) {
-                    rows.push({ value: v.blood_type, text: v.blood_type });
+                    rows.push({ value: v.blood_type, text: v.blood_type, region: "" });
                   }
-                  return rows.map((r) => <option value={r.value} selected={v.blood_type === r.value}>{r.text}</option>);
+                  return rows.map((r) => (
+                    <option value={r.value} data-region={r.region} selected={v.blood_type === r.value}>{r.text}</option>
+                  ));
                 })()}
               </select>
             </label>
@@ -966,19 +971,26 @@ export function MemberPositionForm(props: PositionFormProps) {
           </div>
         </div>
       </div>
-      <p class="hint position-intro">{t("org.positionIntro")}</p>
       {error && <div class="flash err">{error}</div>}
       <form method="post" action={`/members/${member.id}/position`} data-flash-ok="member-position" data-position-form>
         {/* Keeps the pane the dialog was opened on when the save comes back with
             a validation error. */}
         <input type="hidden" name="tab" value={firstTab} />
-        <div class="position-tabs" data-tabs role="tablist" aria-label={t("org.assignTitle")}>
-          {tabs.map((tab) => (
-            <button type="button" role="tab" class={`position-tab${tab.key === firstTab ? " active" : ""}`}
-              data-tab-target={tab.key} aria-selected={tab.key === firstTab ? "true" : "false"}>
-              {tab.label}
-            </button>
-          ))}
+        <div class="position-tabs-row">
+          <div class="position-tabs" data-tabs role="tablist" aria-label={t("org.assignTitle")}>
+            {tabs.map((tab) => (
+              <button type="button" role="tab" class={`position-tab${tab.key === firstTab ? " active" : ""}`}
+                data-tab-target={tab.key} aria-selected={tab.key === firstTab ? "true" : "false"}>
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          {/* The rule for the whole sheet sits behind an info dot beside the
+              area tabs: it applies to every area, so it needs no line of its
+              own above them. */}
+          <span class="field-tip" data-tip={t("org.positionIntro")}>
+            <button type="button" class="field-tip-btn" aria-label={t("org.positionIntro")}>i</button>
+          </span>
         </div>
 
         <div class="position-panes" data-tabs-body>
@@ -1019,8 +1031,7 @@ export function MemberPositionForm(props: PositionFormProps) {
                 <h4 class="position-subsection-title">
                   {t("org.clusterSection")}
                   <span class="field-tip" data-tip={t("org.clusterHint")}>
-                    <button type="button" class="field-tip-btn" aria-label={t("org.clusterHint")}
-                      title={t("org.clusterHint")}>i</button>
+                    <button type="button" class="field-tip-btn" aria-label={t("org.clusterHint")}>i</button>
                   </span>
                 </h4>
                 <div class="form-grid">
@@ -1077,7 +1088,11 @@ export function MemberPositionForm(props: PositionFormProps) {
                 {canManageRegional && <p class="hint"><a href="/organization/regional-churches">{t("org.manageRegional")}</a></p>}
               </>
             ) : (
-              <div class="form-grid">
+              <>
+                {/* The region names the whole section, so it reads as one line
+                    above the field the way the township does on the supervision
+                    tab; sharing the grid row left it floating in a half-width
+                    column with an empty space underneath. */}
                 <p class="position-scope">
                   {t("org.tabRegional")}: <strong>{member.regionName ?? `#${assignments.regionId}`}</strong>
                 </p>
@@ -1087,7 +1102,7 @@ export function MemberPositionForm(props: PositionFormProps) {
                     {positionOptions(regionalDefs, assignments.region)}
                   </select>
                 </label>
-              </div>
+              </>
             )}
           </section>
 

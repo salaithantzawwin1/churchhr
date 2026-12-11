@@ -78,6 +78,7 @@ export const FLASH_KEYS: Record<string, string> = {
   "pastor-spouse-invalid": "pastor-spouse-invalid",
   "pastor-in-use": "pastor-in-use",
   "branding-saved": "flash.brandingSaved",
+  "settings-saved": "flash.settingsSaved",
   "brand-photo-bad": "flash.brandPhotoBad",
   "brand-photo-large": "flash.brandPhotoLarge",
   "brand-name-long": "flash.brandNameLong",

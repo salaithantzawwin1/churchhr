@@ -120,7 +120,10 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
 
-      - name: Verify production health
+      # Post-deploy version check. The fields are compared as parsed JSON, not as
+      # substrings, so a stale deploy cannot pass because some number happens to
+      # contain the expected one ("1.28.13" inside "1.28.139").
+      - name: Post-deploy smoke check (live version, migration, db and sign-in match this build)
         run: |
           set -euo pipefail
           base=https://www.mmgoodnewshr.online
@@ -131,17 +134,17 @@ jobs:
           for attempt in $(seq 1 12); do
             body=$(curl -fsS --max-time 10 "$base/healthz" || true)
             echo "$body"
-            if printf '%s' "$body" | grep -q "\"version\":\"$expected_version\"" \
-              && printf '%s' "$body" | grep -q "\"migration\":\"$expected_migration\"" \
-              && printf '%s' "$body" | grep -q '"db":"ok"'; then
-              echo "Production health probe passed"
+            # jq -e exits non-zero on a malformed payload or a field mismatch,
+            # so a half-read or stale /healthz just retries.
+            if printf '%s' "$body" | jq -e --arg version "$expected_version" --arg migration "$expected_migration" '.version == $version and .migration == $migration and .db == "ok"' >/dev/null; then
+              echo "healthz matches this build (attempt $attempt)"
               healthy=1
               break
             fi
             sleep 5
           done
-          if [ "$healthy" != 1 ]; then
-            echo "Production health probe failed: expected $expected_version / $expected_migration with db ok" >&2
+          if [ "$healthy" -ne 1 ]; then
+            echo "::error::/healthz never reported version $expected_version, migration $expected_migration, db ok" >&2
             exit 1
           fi
 

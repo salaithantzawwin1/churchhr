@@ -1,15 +1,17 @@
 import type { Permission } from "../rbac";
 
 import { ASSET_V } from "../assets";
+import versionedAssets from "../versioned-assets.json";
 import type { SessionUser } from "../session";
 import { getDict, type Lang } from "../i18n";
 import { html } from "hono/html";
 
 export type Flash = { kind: "ok" | "err" | "warn"; text: string } | null;
 
-/** Idle auto-logout: after this many seconds of no clicks/keys/scroll the
- * browser posts /logout?auto=1 (public/app.js). Server-side, the session TTL
- * still caps total life. Do not make it tiny — 20 min default. */
+/** Idle auto-logout fallback: the delay an administrator saves in
+ * Administration → Auto logout wins (public/app.js reads /session-config), and
+ * this attribute is the value a fresh page starts with. Server-side, the
+ * session TTL still caps total life. Do not make it tiny — 20 min default. */
 const IDLE_TIMEOUT_SECONDS = Number(typeof process !== "undefined" && process.env?.IDLE_TIMEOUT_SECONDS) || 20 * 60;
 
 type LayoutProps = {
@@ -43,22 +45,33 @@ export function Layout({ title, lang, user, perms, active, flash, bodyClass, foo
     { href: "/organization/pastors", label: t("nav.pastors"), perm: ["pastors.view", "pastors.manage"] },
     { href: "/organization/hope-school", label: t("org.childReportOpen"), perm: ["pastors.view", "pastors.manage", "members.view"] },
   ];
+  /** The Administration dropdown splits its long list into four labelled
+   *  sections, so an administrator finds a page by area instead of reading
+   *  every entry. */
+  type AdminSection = "data" | "access" | "structure" | "system";
+  const ADMIN_SECTIONS: { key: AdminSection; labelKey: string }[] = [
+    { key: "access", labelKey: "nav.secAccess" },
+    { key: "data", labelKey: "nav.secData" },
+    { key: "structure", labelKey: "nav.secStructure" },
+    { key: "system", labelKey: "nav.secSystem" },
+  ];
   /** allStatesOnly marks app-wide pages: the server refuses them to a
    *  state-limited account, so the navigation must not offer them either. */
-  const ADMIN_NAV: { href: string; label: string; perm: Permission | Permission[]; section?: string; allStatesOnly?: boolean }[] = [
-    { href: "/members/import", label: t("nav.import"), perm: "members.import" },
-    { href: "/admin/users", label: t("nav.users"), perm: "users.manage", allStatesOnly: true },
-    { href: "/admin/roles", label: t("nav.roles"), perm: "roles.manage", allStatesOnly: true },
+  const ADMIN_NAV: { href: string; label: string; perm: Permission | Permission[]; section: AdminSection; allStatesOnly?: boolean }[] = [
+    { href: "/admin/users", label: t("nav.users"), perm: "users.manage", section: "access", allStatesOnly: true },
+    { href: "/admin/roles", label: t("nav.roles"), perm: "roles.manage", section: "access", allStatesOnly: true },
+    { href: "/members/import", label: t("nav.import"), perm: "members.import", section: "data" },
     // Structure editing is grantable on its own (structures.*), so those pages
     // stay reachable with either permission.
-    { href: "/admin/options", label: t("nav.options"), perm: ["options.manage", "structures.view"] },
-    { href: "/admin/branding", label: t("nav.branding"), perm: "users.manage", allStatesOnly: true },
-    { href: "/admin/audit", label: t("nav.audit"), perm: "audit.view", allStatesOnly: true },
+    { href: "/admin/options", label: t("nav.options"), perm: ["options.manage", "structures.view"], section: "structure" },
     { href: "/organization/positions", label: t("nav.positions"), perm: "options.manage", section: "structure", allStatesOnly: true },
     { href: "/organization/departments", label: t("nav.departments"), perm: "options.manage", section: "structure", allStatesOnly: true },
     { href: "/organization/regional-churches", label: t("nav.regionalChurches"), perm: ["options.manage", "structures.view"], section: "structure" },
     { href: "/organization/clusters", label: t("nav.clusters"), perm: ["options.manage", "structures.view"], section: "structure" },
     { href: "/organization/vacancies", label: t("vacancy.link"), perm: "members.view", section: "structure" },
+    { href: "/admin/branding", label: t("nav.branding"), perm: "users.manage", section: "system", allStatesOnly: true },
+    { href: "/admin/settings", label: t("nav.autoLogout"), perm: "users.manage", section: "system", allStatesOnly: true },
+    { href: "/admin/audit", label: t("nav.audit"), perm: "audit.view", section: "system", allStatesOnly: true },
   ];
   const allowed = (n: { perm: Permission | Permission[]; allStatesOnly?: boolean }) =>
     (!n.allStatesOnly || !user || user.allStates !== false) &&
@@ -80,16 +93,21 @@ export function Layout({ title, lang, user, perms, active, flash, bodyClass, foo
           {title} — {t("app.name")}
         </title>
         <link rel="icon" type="image/png" href="/logo.png" />
-        {/* Flowbite datepicker: bundled CSS first, so styles.css can theme it. */}
-        <link rel="stylesheet" href={`/vendor/flowbite-datepicker/datepicker.css?v=${ASSET_V}`} />
-        <link rel="stylesheet" href={`/styles.css?v=${ASSET_V}`} />
+        {/* Every cache-busted asset comes from src/versioned-assets.json, so the
+            link and the digest that versions it cannot drift apart. The list is
+            rendered in order: the bundled datepicker CSS first, so styles.css
+            can theme it. */}
+        {versionedAssets.stylesheets.map((asset) => (
+          <link rel="stylesheet" href={`${asset.url}?v=${ASSET_V}`} />
+        ))}
         <script>
           {/* Raw JS (no double quotes / &-entities) so Hono's HTML escaper cannot
               rewrite it — inside <script>, `&quot;` is a literal SyntaxError. */}
           {html`try{var t=localStorage.getItem('theme');document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark');}catch(e){}`}
         </script>
-        <script src={`/vendor/flowbite-datepicker/Datepicker.umd.js?v=${ASSET_V}`} defer></script>
-        <script src={`/app.js?v=${ASSET_V}`} defer></script>
+        {versionedAssets.scripts.map((asset) => (
+          <script src={`${asset.url}?v=${ASSET_V}`} defer></script>
+        ))}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" />
@@ -140,21 +158,25 @@ export function Layout({ title, lang, user, perms, active, flash, bodyClass, foo
                     <summary aria-current={adminActive ? "page" : undefined}>
                       {t("nav.admin")} <span class="chev" aria-hidden="true">▾</span>
                     </summary>
-                    <div class="nav-menu">
-                      {adminItems.map((n, i) => (
-                        <>
-                          {n.section === "structure" && adminItems[i - 1]?.section !== "structure" && (
-                            <span class="nav-menu-label">{t("nav.structureSettings")}</span>
-                          )}
-                          <a
-                            href={n.href}
-                            class={active === n.href ? "active" : ""}
-                            aria-current={active === n.href ? "page" : undefined}
-                          >
-                            {n.label}
-                          </a>
-                        </>
-                      ))}
+                    <div class="nav-menu nav-menu-cols">
+                      {ADMIN_SECTIONS.map((s) => {
+                        const items = adminItems.filter((n) => n.section === s.key);
+                        if (items.length === 0) return null;
+                        return (
+                          <div class="nav-menu-group">
+                            <span class="nav-menu-label">{t(s.labelKey)}</span>
+                            {items.map((n) => (
+                              <a
+                                href={n.href}
+                                class={active === n.href ? "active" : ""}
+                                aria-current={active === n.href ? "page" : undefined}
+                              >
+                                {n.label}
+                              </a>
+                            ))}
+                          </div>
+                        );
+                      })}
                     </div>
                   </details>
                 </>

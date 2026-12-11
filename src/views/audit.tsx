@@ -1,6 +1,7 @@
 import { Layout, type Flash } from "./layout";
 import type { SessionUser } from "../session";
 import { getDict, type Lang } from "../i18n";
+import { Pager } from "./pager";
 
 export type AuditRow = {
   id: number;
@@ -55,6 +56,7 @@ const ENTITY_KEYS: Record<string, string> = {
   login: "audit.g.signins",
   account: "audit.e.account",
   trash: "audit.e.trash",
+  branding: "audit.e.branding",
 };
 
 /** Action prefixes that are not record types: sign-ins are written under
@@ -86,6 +88,11 @@ export function auditActionLabel(t: (key: string) => string, action: string): st
   // The verb would only repeat the label ("Sign-out · signed out"), so a sign-out
   // reads as its own action.
   if (action === "session.logout") return t("audit.e.signOut");
+  // Entries written before the route learned to say "update" still read as a
+  // save of the one settings record, not as a new one.
+  if (action === "settings.create" || action === "branding.create") {
+    action = `${action.split(".")[0]}.update`;
+  }
   const [entity, ...rest] = action.split(".");
   const verb = rest.join(".");
   const entityLabel = ENTITY_KEYS[entity] ? t(ENTITY_KEYS[entity]!) : "";
@@ -307,16 +314,23 @@ export function AuditLogPage(props: Common & {
                     {r.entity_id && (href
                       ? <a class="audit-entity is-link" href={href}>#{r.entity_id}</a>
                       : <span class="audit-entity">#{r.entity_id}</span>)}
-                    {r.summary && <span class="muted small audit-summary">{r.summary}</span>}
                   </td>
                   <td data-label={t("audit.device")} class="audit-device">
                     {r.device || "—"}
                     {r.ip && <span class="audit-ip">{r.ip}</span>}
                   </td>
                   <td data-label={t("audit.detail")} class="audit-detail">
+                    {/* The line stays visible: it is the change itself (what
+                     *  the route recorded, e.g. old → new values), not the
+                     *  request that carried it. The request is one tap below. */}
                     <details>
-                      <summary>{r.method ?? ""} {r.path ?? ""}</summary>
+                      <summary class={r.summary ? "audit-change" : "audit-change is-empty"}>
+                        {r.summary || "—"}
+                      </summary>
+                      {/* The line above already shows the change; this block is
+                       *  the request that carried it. */}
                       <div class="audit-ua">
+                        <div><strong>{t("audit.method")}:</strong> {r.method ?? "—"}</div>
                         <div><strong>{t("audit.path")}:</strong> {r.path ?? "—"} ({r.status ?? "—"})</div>
                         <div><strong>{t("audit.userAgent")}:</strong> {r.user_agent || "—"}</div>
                       </div>
@@ -330,13 +344,8 @@ export function AuditLogPage(props: Common & {
         </div>
       )}
 
-      {pages > 1 && (
-        <div class="actions" style="justify-content:center">
-          {page > 1 && <a class="btn secondary" href={link(page - 1)}>{t("audit.prev")}</a>}
-          <span class="muted">{t("audit.page")} {page} / {pages}</span>
-          {page < pages && <a class="btn secondary" href={link(page + 1)}>{t("audit.next")}</a>}
-        </div>
-      )}
+      <Pager page={page} pages={pages} lang={lang} href={link}
+        labels={{ prev: t("audit.prev"), next: t("audit.next"), page: t("audit.page") }} />
     </Layout>
   );
 }

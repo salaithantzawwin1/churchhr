@@ -1075,12 +1075,19 @@ export function OrganizationPage(props: Common & {
     );
   };
 
+  /** The sentence each tab used to print as a subtitle now travels in the
+   *  heading's info dot, so the tabs start higher on the page. */
+  const pageIntro = tab === "main" ? t("org.mainIntro") : tab === "all" ? t("org.allIntro") : t("org.intro");
+
   return (
     <Layout title={t("org.title")} lang={lang} user={user} perms={perms} active="/organization" flash={flash ?? null}>
       <div class="page-head org-page-head">
         <div>
-          <h1>{t("org.title")}<span class="count-pill">{countLabel(t, "org.cells", cells.length)}</span></h1>
-          <p class="page-sub">{tab === "main" ? t("org.mainIntro") : tab === "all" ? t("org.allIntro") : t("org.intro")}</p>
+          <h1>{t("org.title")}<span class="count-pill">{countLabel(t, "org.cells", cells.length)}</span><span
+            class="page-tip">
+            <button type="button" class="field-tip-btn" aria-label={pageIntro}>i</button>
+            <span class="page-tip-text" aria-hidden="true">{pageIntro}</span>
+          </span></h1>
         </div>
       </div>
 
@@ -1589,7 +1596,7 @@ export function OrganizationPage(props: Common & {
                             if (canAdd && team.length === 0) {
                               return (
                                 <a class="org-region-role org-region-role-add js-add-modal" href={addHref}
-                                  data-modal-title={addTitle} data-modal-size="md">
+                                  data-modal-title={addTitle} data-modal-size="sheet">
                                   <span class="org-mini-role">{positionDefLabel(def, L)}</span>
                                   <span class="org-region-add-label">
                                     <span aria-hidden="true">+</span>{t("org.addHolder")}
@@ -1619,7 +1626,7 @@ export function OrganizationPage(props: Common & {
                                 )}
                                 {canAdd && team.length > 0 && (
                                   <a class="org-card-link org-region-add js-add-modal" href={addHref}
-                                    data-modal-title={addTitle} data-modal-size="md">
+                                    data-modal-title={addTitle} data-modal-size="sheet">
                                     <span aria-hidden="true">+</span> {t("org.addHolder")}
                                   </a>
                                 )}

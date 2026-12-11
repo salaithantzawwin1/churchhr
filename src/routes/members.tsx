@@ -121,17 +121,30 @@ function scopeOf(c: { get: (k: "scopeAll" | "stateIds" | "homeCellIds") => any }
 
 /** SQL fragment: assigned states (all-state users see everything), then the
  * account's optional Home Cell limit. */
-function scopeCond(scope: Scope) {
+function scopeCond(scope: Scope, alias = "m") {
   let cond: any;
   if (scope.scopeAll) cond = sql`1=1`;
   else if (scope.stateIds.length === 0) cond = sql`1=0`;
   // Qualified: /members joins regions + lookup tables, so a bare region_id
   // would be ambiguous (members and regions both have that column).
-  else cond = sql`m.region_id IN (${sql.join(scope.stateIds.map((id) => sql`${id}`), sql`, `)})`;
+  else cond = sql`${sql.raw(alias)}.region_id IN (${sql.join(scope.stateIds.map((id) => sql`${id}`), sql`, `)})`;
   if (scope.homeCellIds.length > 0) {
-    cond = sql`${cond} AND m.home_cell_id IN (${sql.join(scope.homeCellIds.map((id) => sql`${id}`), sql`, `)})`;
+    cond = sql`${cond} AND ${sql.raw(alias)}.home_cell_id IN (${sql.join(scope.homeCellIds.map((id) => sql`${id}`), sql`, `)})`;
   }
   return cond;
+}
+
+/** Plain-text scope condition for a query built with sql.raw (the duplicate
+ *  self-join below). The alias and the ids are fixed internal values, so they
+ *  are safe to inline as text; a placeholder cannot name a column. */
+function scopeText(scope: Scope, alias = "m"): string {
+  if (scope.scopeAll) return "1=1";
+  if (scope.stateIds.length === 0) return "1=0";
+  let text = `${alias}.region_id IN (${scope.stateIds.join(", ")})`;
+  if (scope.homeCellIds.length > 0) {
+    text += ` AND ${alias}.home_cell_id IN (${scope.homeCellIds.join(", ")})`;
+  }
+  return text;
 }
 
 /** Details the dashboard's data-gap card can drill into. */
@@ -265,6 +278,24 @@ membersRoutes.get("/", requirePermission("members.view"), async (c) => {
   const currentPage = Math.min(page, pages);
   const offset = (currentPage - 1) * PER_PAGE;
 
+  // The same keys the save-time duplicate warning uses, so a row that would
+  // trigger that warning is marked here for the admin. Only computed for an
+  // account that manages users, who is the one warned.
+  // Two facts must match: the name (Myanmar or English) plus one of phone,
+  // NRC or birth date. A shared birth date alone, the same phone, or the same
+  // NRC all happen for different people, so they never mark a row on their own.
+  const nameKeySql = (col: string) => `LOWER(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(${col},''),' ',''),'.',''),'-',''),'·',''),'''',''),'’',''))`;
+  const dupKey = (col: string) => `CASE WHEN TRIM(COALESCE(${col}, '')) = '' THEN '' ELSE ${nameKeySql(col)} END`;
+  const nameMatch = `((${dupKey("x.name_myanmar")} != '' AND ${dupKey("x.name_myanmar")} = ${dupKey("o.name_myanmar")}) OR (${dupKey("x.name_english")} != '' AND ${dupKey("x.name_english")} = ${dupKey("o.name_english")}))`;
+  const secondMatch = `((TRIM(COALESCE(x.phone, '')) != '' AND TRIM(COALESCE(x.phone, '')) = TRIM(COALESCE(o.phone, ''))) OR (UPPER(REPLACE(COALESCE(x.nrc_number, ''), ' ', '')) != '' AND UPPER(REPLACE(COALESCE(x.nrc_number, ''), ' ', '')) = UPPER(REPLACE(COALESCE(o.nrc_number, ''), ' ', ''))) OR (COALESCE(x.date_of_birth, '') != '' AND x.date_of_birth = o.date_of_birth))`;
+  const duplicateMarkP = c.get("perms").has("users.manage") ? db.all<{ member_id: number }>(sql.raw(`
+      SELECT DISTINCT o.id AS member_id FROM members o
+        WHERE o.status != 'deleted' AND ${scopeText(scope, "o")} AND EXISTS (
+          SELECT 1 FROM members x
+           WHERE x.status != 'deleted' AND x.id != o.id AND ${scopeText(scope, "x")}
+             AND ${nameMatch} AND ${secondMatch})`))
+    : Promise.resolve([] as { member_id: number }[]);
+
   const rowsP = db.all(sql`
     SELECT m.id, m.member_code, m.name_myanmar, m.name_english, m.gender, m.phone, m.status,
            m.date_of_birth, m.marital_status, m.township, m.updated_at,
@@ -295,8 +326,9 @@ membersRoutes.get("/", requirePermission("members.view"), async (c) => {
       sql`SELECT name, name_en FROM regional_churches WHERE id = ${f.church} LIMIT 1`,
     )
     : Promise.resolve([] as { name: string; name_en: string | null }[]);
-  const [rows, allRegions, allOptions, departments, positionDefs, ageGroups, churchRows] = await Promise.all([
+  const [rows, duplicateMarks, allRegions, allOptions, departments, positionDefs, ageGroups, churchRows] = await Promise.all([
     rowsP,
+    duplicateMarkP,
     loadRegions(db),
     loadAllOptions(db),
     loadDepartments(db, true),
@@ -307,13 +339,18 @@ membersRoutes.get("/", requirePermission("members.view"), async (c) => {
     ),
     churchNameP,
   ]);
+  const duplicateIds = new Set<number>((duplicateMarks as { member_id: number }[]).map((r) => r.member_id));
+  const listRows = (rows as any[]).map((row) => ({
+    ...row,
+    possible_duplicate: duplicateIds.has(row.id) ? 1 : 0,
+  }));
   const churchName = churchRows[0]
     ? c.get("lang") === "mm" ? churchRows[0].name : churchRows[0].name_en ?? churchRows[0].name
     : null;
   return c.html(
     <MembersListPage
       user={c.get("user")} perms={c.get("perms")} flash={flashFromQuery(c.req.query(), c.get("lang"))}
-      rows={rows as any} total={total} page={currentPage} pages={pages} filters={f} ageGroup={ageGroup}
+      rows={listRows as any} total={total} page={currentPage} pages={pages} filters={f} ageGroup={ageGroup}
       sort={SORT_EXPR[c.req.query("sort") ?? ""] ? (c.req.query("sort") as string) : ""}
       dir={c.req.query("dir") === "desc" ? "desc" : "asc"}
       regions={scopedRegions(allRegions, scope, c.get("lang"))}
@@ -332,9 +369,10 @@ membersRoutes.get("/", requirePermission("members.view"), async (c) => {
 // ---------- shared form read/validate ----------
 
 /** Members that look like the same person as `data`, for the soft warning
- *  shown before a save. A name match uses the same key as the pastor-child
- *  linker (spaces, dots and separators ignored), and phone / NRC / birth date
- *  each count on their own so a clerk can see the existing record. */
+ *  shown before a save. Two facts must match: the name (Myanmar or English,
+ *  keyed like the pastor-child linker) plus one of phone, NRC or birth date.
+ *  A shared birth date, phone or NRC alone happens for different people, so
+ *  it never triggers the warning on its own. */
 export async function findPossibleDuplicates(
   db: DB,
   data: Record<string, string | number | null>,
@@ -350,12 +388,17 @@ export async function findPossibleDuplicates(
   const conditions: SQL[] = [];
   // Mirrors nameKey() in SQL: keep the two in sync.
   const nameExpr = (col: string) => sql.raw(`LOWER(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(${col},''),' ',''),'.',''),'-',''),'·',''),'''',''),'’',''))`);
-  if (keyMm) conditions.push(sql`${nameExpr("m.name_myanmar")} = ${keyMm}`);
-  if (keyEn) conditions.push(sql`${nameExpr("m.name_english")} = ${keyEn}`);
-  if (phone) conditions.push(sql`TRIM(COALESCE(m.phone, '')) = ${phone}`);
-  if (nrc) conditions.push(sql`UPPER(REPLACE(COALESCE(m.nrc_number, ''), ' ', '')) = ${nrc}`);
-  if (dob) conditions.push(sql`m.date_of_birth = ${dob}`);
-  if (conditions.length === 0) return [];
+  // The save-time warning needs a name match AND one more fact (phone, NRC
+  // or birth date), so those second facts are only checked with a name key.
+  const nameConditions: SQL[] = [];
+  if (keyMm) nameConditions.push(sql`${nameExpr("m.name_myanmar")} = ${keyMm}`);
+  if (keyEn) nameConditions.push(sql`${nameExpr("m.name_english")} = ${keyEn}`);
+  const secondConditions: SQL[] = [];
+  if (phone) secondConditions.push(sql`TRIM(COALESCE(m.phone, '')) = ${phone}`);
+  if (nrc) secondConditions.push(sql`UPPER(REPLACE(COALESCE(m.nrc_number, ''), ' ', '')) = ${nrc}`);
+  if (dob) secondConditions.push(sql`m.date_of_birth = ${dob}`);
+  if (nameConditions.length === 0 || secondConditions.length === 0) return [];
+  conditions.push(sql`(${sql.join(nameConditions, sql` OR `)}) AND (${sql.join(secondConditions, sql` OR `)})`);
 
   const rows = await db.all<{
     id: number;
@@ -1091,6 +1134,13 @@ membersRoutes.get("/new", requirePermission("members.create"), async (c) => {
   );
 });
 
+/** Member name for the audit Detail line: a path alone does not say who was
+ *  changed. Falls back to the Myanmar name when the English one is empty. */
+function auditName(row: { name_english?: string | null; name_myanmar?: string | null } | null): string | null {
+  if (!row) return null;
+  return row.name_english || row.name_myanmar || null;
+}
+
 membersRoutes.post("/", requirePermission("members.create"), async (c) => {
   const db = getDb(c.env);
   const scope = scopeOf(c);
@@ -1143,6 +1193,8 @@ membersRoutes.post("/", requirePermission("members.create"), async (c) => {
     memberId: id, actorId: c.get("user").id, action: "create",
     snapshotJson: JSON.stringify(data),
   });
+  // The audit trail names the person, not only the URL that saved them.
+  c.set("auditNote", { summary: auditName(data) });
   if (fromModal) return c.redirect(`/members/${id}?ok=member-created`, 303);
   // "Save and add new" from the new-member page loops back to a blank form.
   if (s(body.intent) === "add_another") return c.redirect("/members/new", 303);
@@ -1642,6 +1694,14 @@ membersRoutes.post("/:id", requirePermission("members.update"), async (c) => {
   const allRegions = await loadRegions(db);
   const { values, errors, data } = readMemberForm(body, {
     scope, options, departments, regions: allRegions, t: getDict(c.get("lang")),
+    // A value disabled after this member was saved stays valid for this record.
+    keep: {
+      optionIds: ["ethnicity_id", "education_id", "family_group_id", "fellowship_category_id", "sector_id", "group_id", "home_cell_id"]
+        .map((k) => (existing as any)[k])
+        .filter((n): n is number => typeof n === "number"),
+      township: existing.township,
+      bloodType: existing.blood_type,
+    },
   });
   const photo = parsePhoto(body, msg);
   if (photo.error) errors.push(photo.error);
@@ -1703,6 +1763,7 @@ membersRoutes.post("/:id", requirePermission("members.update"), async (c) => {
     memberId: id, actorId: c.get("user").id, action: "update",
     snapshotJson: JSON.stringify(data),
   });
+  c.set("auditNote", { summary: auditName(data) });
   if (fromModal) return c.redirect("/members?ok=member-updated", 303);
   return c.redirect(`/members/${id}?ok=member-updated`, 302);
 });
@@ -1821,5 +1882,6 @@ membersRoutes.post("/:id/delete", requirePermission("members.delete"), async (c)
     memberId: id, actorId: c.get("user").id, action: "delete",
     snapshotJson: JSON.stringify({ id, name_english: existing.name_english, name_myanmar: existing.name_myanmar }),
   });
+  c.set("auditNote", { summary: auditName(existing) });
   return c.redirect("/members?ok=member-deleted", 302);
 });

@@ -114,10 +114,15 @@ export function ReportsListPage(props: Common & {
   awaiting?: number;
   authors?: { id: number; username: string }[];
   authorId?: number | null;
+  /** True when the caller already has today's report in any status. */
+  todaySubmitted?: boolean;
+  /** Today's report id, so the button can reopen it instead of offering a new one. */
+  todayReportId?: number | null;
 }) {
   const {
     user, perms, flash, lang, rows, total, range, team, status, quickRanges,
     canCreate, canReview, awaiting = 0, authors = [], authorId = null,
+    todaySubmitted = false, todayReportId = null,
   } = props;
   const L = lang ?? "en";
   const t = getDict(L);
@@ -146,46 +151,48 @@ export function ReportsListPage(props: Common & {
           <a class="btn secondary" href={`/reports/export${linkQs(range.from, range.to)}`}>
             {t("rep.exportCsv")}
           </a>
-          {canCreate && <a class="btn" href="/reports/new">{t("rep.new")}</a>}
+          {canCreate && (todaySubmitted
+            ? (
+              <a class="btn secondary" href={todayReportId ? `/reports/${todayReportId}` : "/reports"}
+                 aria-disabled="true" title={t("rep.todayDone")}>
+                {t("rep.todayDone")}
+              </a>
+            )
+            : <a class="btn" href="/reports/new">{t("rep.new")}</a>)}
         </div>
       </div>
-
-      {canReview && (
-        <div class="page-toolbar">
-          <div class="tabs">
-            <a class={`btn sm ${team ? "secondary" : ""}`} href={`/reports${linkQs(range.from, range.to, false)}`}>
-              {t("rep.mine")}
-            </a>
-            <a class={`btn sm ${team ? "" : "secondary"}`} href={`/reports${linkQs(range.from, range.to, true)}`}>
-              {t("rep.team")}
-            </a>
-          </div>
-        </div>
-      )}
-
-      <div class="quick-ranges" aria-label={t("rep.quickRanges")}>
-        {quickRanges.map((r) => (
-          <a
-            class={`quick-chip${r.from === range.from && r.to === range.to ? " active" : ""}`}
-            href={`/reports${linkQs(r.from, r.to)}`}
-            aria-current={r.from === range.from && r.to === range.to ? "true" : undefined}
-          >{r.label}</a>
-        ))}
-      </div>
-
-      {canReview && awaiting > 0 && (
-        <a class={`review-flag${status === "submitted" ? " is-on" : ""}`} href={needsReviewHref}>
-          <strong>{awaiting}</strong> {t("rep.awaiting")} <span aria-hidden="true">→</span>
-        </a>
-      )}
 
       <details class="filter-box reports-filter-box" open>
         <summary>
           <span>{t("rep.filter")} <span class="range">{rangeText}</span>{status && <span class="range"> · {statusLabel(t, status)}</span>}</span>
           <span class="chev" aria-hidden="true">▾</span>
         </summary>
-        <form method="get" action="/reports" class="filters">
-          {team && <input type="hidden" name="scope" value="team" />}
+        <form method="get" action="/reports" class="filters reports-filter" data-remember>
+          {/* No hidden scope field: the Mine/Team buttons submit their own name/value,
+              so the form also works with JavaScript off. */}
+          <div class="reports-chip-row">
+            {canReview && (
+              <div class="tabs reports-tabs" role="group" aria-label={t("rep.scope")} data-reports-filter>
+                <button type="submit" name="scope" value="" data-reports-scope="mine" class={`btn sm ${team ? "secondary" : ""}`}
+                        aria-pressed={!team ? "true" : "false"}>
+                  {t("rep.mine")}
+                </button>
+                <button type="submit" name="scope" value="team" data-reports-scope="team" class={`btn sm ${team ? "" : "secondary"}`}
+                        aria-pressed={team ? "true" : "false"}>
+                  {t("rep.team")}
+                </button>
+              </div>
+            )}
+            <div class="quick-ranges reports-quick" aria-label={t("rep.quickRanges")} role="radiogroup" data-reports-filter>
+              {quickRanges.map((r) => (
+                <button type="button" role="radio" aria-checked={r.from === range.from && r.to === range.to ? "true" : "false"}
+                  class={`quick-chip${r.from === range.from && r.to === range.to ? " active" : ""}`}
+                  data-from={r.from} data-to={r.to} data-reports-range>
+                  {r.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <label class="field range-field">
             <span class="lbl">{t("rep.from")}</span>
             <input type="text" name="from" value={range.from}
@@ -222,6 +229,12 @@ export function ReportsListPage(props: Common & {
         </form>
       </details>
 
+      {canReview && awaiting > 0 && (
+        <a class={`review-flag${status === "submitted" ? " is-on" : ""}`} href={needsReviewHref}>
+          <strong>{awaiting}</strong> {t("rep.awaiting")} <span aria-hidden="true">→</span>
+        </a>
+      )}
+
       <p class="muted small">{t("rep.hint")}</p>
 
       <div class="tbl-wrap reports-wrap">
@@ -241,12 +254,16 @@ export function ReportsListPage(props: Common & {
               <tr class="empty-row">
                 <td colSpan={columns} class="empty-state">
                   <strong>{t("rep.empty")}</strong>
-                  {canCreate && (
-                    <>
-                      <div class="small">{t("rep.emptyHint")}</div>
-                      <a class="btn sm empty-action" href="/reports/new">{t("rep.new")}</a>
-                    </>
-                  )}
+                  {canCreate && (todaySubmitted
+                    ? (
+                      <div class="small">{t("rep.todayDone")}</div>
+                    )
+                    : (
+                      <>
+                        <div class="small">{t("rep.emptyHint")}</div>
+                        <a class="btn sm empty-action" href="/reports/new">{t("rep.new")}</a>
+                      </>
+                    ))}
                 </td>
               </tr>
             ) : (

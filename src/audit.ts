@@ -86,6 +86,10 @@ export function classify(method: string, path: string): MutationInfo | null {
 
   if (root === "admin") {
     const family = second ?? "";
+    // One saved record per page, never a new one: "created" would be wrong.
+    if (family === "settings" || family === "branding") {
+      return { action: `${family}.update`, entity: family, entityId: null };
+    }
     const familyEntity: Record<string, string> = {
       users: "user", roles: "role", options: "option", settings: "settings",
       households: "household", regions: "region", "age-groups": "age_group",

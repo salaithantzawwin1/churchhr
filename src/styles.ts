@@ -26,7 +26,7 @@ const DARK_VARS = `
     --link: #7db2ff;
     --ok-bg: #123123; --ok-ink: #86efac; --err-bg: #3b171d; --err-ink: #fda4af;
     --warn-bg: #38280f; --warn-ink: #fcd34d;
-    --male: #60a5fa; --female: #f472b6;
+    --male: #60a5fa; --female: #f472b6; --unknown: #94a3b8;
     --th-bg: #1b2538; --row-hover: var(--surface-2);   /* row/tab hover uses the raised surface */
     --chip-bg: #22314b; --chip-brand-bg: #1d335c;
     --chip-purple-bg: #34284f; --chip-purple-ink: #c4b5fd;
@@ -47,7 +47,7 @@ const LIGHT_VARS = `
     --link: #1d4ed8;
     --ok-bg: #e7f6ec; --ok-ink: #14683a; --err-bg: #fdecec; --err-ink: #a11b1b;
     --warn-bg: #fff4e0; --warn-ink: #8a5300;
-    --male: #2563eb; --female: #db2777;
+    --male: #2563eb; --female: #db2777; --unknown: #64748b;
     --th-bg: #f8fafc; --row-hover: var(--surface-2);
     --chip-bg: #eef2f7; --chip-brand-bg: #e8efff;
     --chip-purple-bg: #f1e9fb; --chip-purple-ink: #6d3fb4;
@@ -144,10 +144,26 @@ a { color: var(--link); }
 .topbar nav .nav-menu a { color: var(--ink); opacity: 1; padding: 8px 10px; border-radius: var(--radius-sm); font-size: 14px; line-height: 1.9; text-decoration: none; }
 .topbar nav .nav-menu a:hover { background: var(--chip-bg); color: var(--ink); }
 .topbar nav .nav-menu a.active { background: var(--chip-brand-bg); color: var(--link); font-weight: 600; }
+/* Administration menu: one column of labelled sections on a narrow screen,
+   two columns on a wide one, so the long page list stays short on screen. */
+.nav-menu-group { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.nav-menu-group + .nav-menu-group {
+  border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px;
+}
 .nav-menu-label {
-  padding: 9px 10px 3px; border-top: 1px solid var(--line); margin-top: 4px;
+  padding: 6px 10px 3px;
   color: var(--muted); font-size: 10.5px; font-weight: 700;
   letter-spacing: .06em; text-transform: uppercase;
+}
+.nav-menu-group .nav-menu-label:first-child { padding-top: 4px; }
+@media (min-width: 1181px) {
+  .nav-admin .nav-menu.nav-menu-cols {
+    display: grid; grid-template-columns: repeat(2, minmax(190px, max-content));
+    gap: 4px 18px; min-width: 430px;
+  }
+  .nav-menu-cols .nav-menu-group + .nav-menu-group {
+    border-top: 0; margin-top: 0; padding-top: 0;
+  }
 }
 .topbar .who { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .topbar .who form { margin: 0; }
@@ -242,7 +258,7 @@ tbody tr:hover { background: var(--row-hover); }
 .small { font-size: 13px; }
 .btn {
   display: inline-block; border: 1px solid transparent; border-radius: var(--radius-sm); cursor: pointer;
-  background: var(--brand); color: #fff; padding: 9px 16px; font-size: 14.5px;
+  background: var(--brand); color: #fff; padding: 9px 16px; font-size: 14px;
   font-family: inherit; text-decoration: none;
   line-height: 1.35; min-height: 40px;
 }
@@ -710,7 +726,13 @@ th.bar-col { width: 42%; }
      Breakpoint lowered from 1400px: common 1366px laptops were stuck with the
      1100px container and wide dead margins either side of the table. Cells
      tighten a little so all columns fit inside a 1366px viewport. */
-  .container { max-width: 1600px; }
+  /* Use the whole desktop width: only a small gutter stays beside the
+     content, so wide panels and 14-column tables fit without dead margins. */
+  .container {
+    max-width: none;
+    padding-left: clamp(20px, 2.4vw, 56px);
+    padding-right: clamp(20px, 2.4vw, 56px);
+  }
   .list-tbl th, .list-tbl td { padding: 8px 5px; font-size: 13px; }
   .list-tbl td:nth-child(2) { max-width: 210px; overflow: hidden; text-overflow: ellipsis; }
   /* Long double-word headers wrap instead of widening the whole table. */
@@ -1014,13 +1036,14 @@ td.empty-state .small { margin-top: 4px; }
 
 /* ---------- dashboard: card layout ---------- */
 .page-sub { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; }
-/* Deploy/schema status chip beside the dashboard title (links to /healthz). */
+/* Deploy/schema status chip (dashboard footer now; links to /healthz). */
 .health-chip {
-  display: inline-flex; align-items: center; gap: 6px; margin-left: 8px;
+  display: inline-flex; align-items: center; gap: 6px;
   padding: 2px 9px; border-radius: 999px; border: 1px solid transparent;
   font-size: 11.5px; font-weight: 600; line-height: 1.7; white-space: nowrap;
-  vertical-align: middle; text-decoration: none;
+  text-decoration: none;
 }
+.dash-foot { margin-top: 6px; }
 .health-chip.ok { background: var(--ok-bg); color: var(--ok-ink); }
 .health-chip.err { background: var(--err-bg); color: var(--err-ink); }
 .health-chip:hover { filter: brightness(1.04); }
@@ -1099,6 +1122,32 @@ td.empty-state .small { margin-top: 4px; }
 .quick-chip.active { color: var(--link); }
 .quick-chip:hover { border-color: var(--muted); text-decoration: none; }
 .quick-chip.active { border-color: var(--link); background: var(--accent-soft, #e8f0fb); color: var(--link); }
+/* Reports: scope tabs and quick ranges sit on one joined chip row inside the
+   single filter panel, so every filter choice reads as one button group. */
+.reports-filter .reports-chip-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex: 1 1 100%; margin: 0; }
+.reports-filter .reports-tabs { display: flex; flex-wrap: wrap; gap: 0; align-items: center; margin: 0; }
+.reports-filter .reports-tabs .btn { border-radius: 0; margin-left: -1px; }
+.reports-filter .reports-tabs .btn:first-child { border-radius: 999px 0 0 999px; margin-left: 0; }
+.reports-filter .reports-tabs .btn:last-child { border-radius: 0 999px 999px 0; }
+.reports-filter .reports-quick { display: flex; flex-wrap: wrap; gap: 0; margin: 0; }
+.reports-filter .reports-quick .quick-chip { border-radius: 0; margin-left: -1px; font-family: inherit; cursor: pointer; }
+.reports-filter .reports-quick .quick-chip:first-child { border-radius: 999px 0 0 999px; }
+.reports-filter .reports-quick .quick-chip:last-child { border-radius: 0 999px 999px 0; }
+/* Away from the panel, the same chips keep their separate pill shape. */
+.quick-ranges .quick-chip { border-radius: 999px; }
+.reports-filter .quick-chip:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+/* At phone width the row is wider than the panel, so it stays on one line
+   and scrolls sideways instead of breaking into two lines. */
+@media (max-width: 640px) {
+  .reports-filter .reports-chip-row {
+    flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+    padding-bottom: 2px; scrollbar-width: thin;
+  }
+  .reports-filter .reports-tabs,
+  .reports-filter .reports-quick { flex: none; flex-wrap: nowrap; }
+  .reports-filter .reports-tabs .btn,
+  .reports-filter .reports-quick .quick-chip { flex: none; white-space: nowrap; }
+}
 .filter-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -2px 0 12px; }
 .filter-chip {
   display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 4px;
@@ -1277,6 +1326,7 @@ td.empty-state .small { margin-top: 4px; }
 .legend .dot { width: 9px; height: 9px; border-radius: 50%; }
 .legend .dot.m { background: var(--male); }
 .legend .dot.f { background: var(--female); }
+.legend .dot.u { background: var(--unknown); }
 .legend .lg b { font-variant-numeric: tabular-nums; }
 .legend .lg-pct { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; min-width: 38px; text-align: right; }
 .dash-note {
@@ -1887,29 +1937,28 @@ a.gap-tile:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px;
 .org-node-extra { display: grid; gap: 5px; margin: 4px 0 8px 18px; }
 .org-node-extra-person { display: flex; align-items: center; gap: 4px 6px; flex-wrap: wrap; line-height: 1.5; }
 .org-node-extra-person a { overflow-wrap: anywhere; }
-.region-holder-list { display: grid; gap: 7px; margin: 10px 0; }
-.region-holder-list h4 { margin: 0; font-size: 13.5px; }
+.region-holder-list { display: grid; gap: 8px; margin: 0; }
 .region-holder-empty { margin: 0; }
 .region-holder-row {
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px;
-  padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius);
-  background: var(--field-bg);
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface-2);
+  transition: border-color .15s ease;
 }
-.region-holder-name { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
-.region-holder-row form { margin: 0; flex: 0 0 auto; }
+.region-holder-row:hover { border-color: var(--line-strong); }
+.region-holder-name { flex: 1 1 110px; min-width: 0; overflow-wrap: anywhere; font-size: 13.5px; }
 /* The controls keep their own width so they stay on one line; the name is what
    shrinks (and the row wraps them below it only on a narrow dialog). */
 .region-holder-actions { display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; margin-left: auto; flex: 0 0 auto; }
-/* Beats .modal-body form, which stacks a form's children in a column: here the
-   priority label, its number and Save belong on one row. */
+.region-holder-row form { margin: 0; flex: 0 0 auto; }
+/* .modal-body form stacks children in a column; here the stepper and its Save
+   are one control row that submits together. */
 .region-holder-row form.region-holder-priority {
-  display: flex; flex-direction: row; align-items: center; gap: 6px;
+  display: flex; flex-direction: row; align-items: center; gap: 8px;
   flex-wrap: nowrap; min-height: 0;
 }
-/* A bare number, not a full-width field: the value is one or two digits and the
-   Save beside it has to read as "update this priority". */
-.region-holder-priority input { width: 64px; min-width: 0; height: 34px; padding: 0 6px; text-align: center; }
-.region-holder-priority-field { white-space: nowrap; }
+.region-holder-row .btn.sm { height: 32px; min-height: 32px; padding: 0 12px; }
+.region-holder-priority-field .muted { font-size: 11.5px; }
 .org-dept-card { gap: 10px; }
 /* Position assignment modal: a compact identity summary followed by three
    clearly numbered role areas. */
@@ -1937,7 +1986,6 @@ a.gap-tile:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px;
 .position-hero-link:hover { text-decoration: underline; }
 .position-role-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
 .position-role-chips .badge { font-size: 11.5px; }
-.position-intro { margin: 0 0 12px; font-size: 12.5px; line-height: 1.55; }
 .position-section {
   margin: 0 0 11px; padding: 12px 13px;
   border: 1px solid var(--line); border-radius: var(--radius); background: var(--field-bg);
@@ -1980,6 +2028,19 @@ a.gap-tile:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px;
 .modal-form-panes { min-width: 0; }
 .modal-form-pane[hidden] { display: none; }
 .modal-form-pane .cluster-section-head { margin-bottom: 10px; }
+@media (max-width: 640px) {
+  /* The two tabs are the only way through the account sheet on a phone, so
+     give them a full-height target instead of the desktop 36px pill. */
+  .modal-form-tabs .position-tab { padding: 12px 10px; }
+}
+/* A legend-wide tooltip for rules that are read once. */
+.tip {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 17px; height: 17px; margin-left: 7px; border-radius: 50%;
+  border: 1px solid var(--line-strong); color: var(--muted);
+  font-size: 11px; font-weight: 700; font-style: normal; line-height: 1; cursor: help;
+}
+.tip:hover, .tip:focus-visible { color: var(--ink); border-color: var(--ink); }
 /* Account form: two short tabbed panes keep the sheet narrow and the Save bar
    in view; sections inside a pane keep a small gap of their own. */
 .user-form .form-section + .form-section { margin-top: 14px; }
@@ -2052,6 +2113,32 @@ a.gap-tile:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px;
   opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s ease;
 }
 .field-tip:hover::after, .field-tip:focus-within::after { opacity: 1; visibility: visible; }
+/* Collection-page intros ride in a hover/focus dot beside the heading instead of
+   a permanent subtitle line. From 1100px up the bubble opens to the right of
+   the dot into the empty header band, clear of the tab/action row underneath;
+   the heading anchors it so its hidden box can never widen the page. Narrower
+   layouts have no such band (the dot sits ~20px above the tab row), so there the
+   text becomes a header-width panel in the flow: it pushes the next row down
+   instead of covering it, and still cannot overflow sideways. */
+.page-head h1 { position: relative; }
+.page-tip { position: static; display: inline-flex; margin-left: 8px; vertical-align: 2px; }
+.page-tip-text {
+  position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%);
+  z-index: 6; width: max-content; max-width: 340px; padding: 7px 9px;
+  border-radius: var(--radius-sm); background: var(--ink); color: var(--card);
+  font-size: 12px; font-weight: 500; line-height: 1.45; text-align: left;
+  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s ease;
+}
+.page-tip:hover .page-tip-text, .page-tip:focus-within .page-tip-text { opacity: 1; visibility: visible; }
+@media (max-width: 1099px) {
+  .page-tip { display: inline; }
+  .page-tip-text {
+    position: static; transform: none; display: none;
+    width: auto; max-width: none; margin: 8px 0 0; padding: 8px 10px;
+    opacity: 1; visibility: visible; pointer-events: auto; transition: none;
+  }
+  .page-tip:focus-within .page-tip-text { display: block; }
+}
 /* A dot in a field's label anchors its bubble to the field instead of to the
    16px dot: a bubble sized against the dot runs off the sheet's left edge on a
    phone, while a field-width panel fits the narrowest layout there is. */
@@ -3110,7 +3197,18 @@ a.hc-cell-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 1
   mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent);
 }
 .position-form .position-role-chips::-webkit-scrollbar { display: none; }
-.position-form .position-intro { margin-bottom: 5px; font-size: 11.5px; }
+/* The sheet's one-line rule lives behind an info dot beside the area tabs, so
+   it costs no line of its own above them. */
+.position-form .position-tabs-row { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+.position-form .position-tabs-row .position-tabs { flex: 1 1 auto; min-width: 0; margin-bottom: 0; }
+/* A dot in a heading opens one panel above the block it belongs to. Anchored to
+   the 16px dot the bubble grew sideways across the words it explains, and on a
+   phone it ran past the sheet's edge. */
+.position-form .field-tip { position: static; }
+.position-form .position-tabs-row,
+.position-form .position-subsection-title,
+.position-form .position-section-head { position: relative; }
+.position-form .field-tip::after { left: 0; right: 0; width: auto; max-width: none; }
 .position-form .position-tabs { margin-bottom: 5px; padding: 2px; }
 .position-form .position-tab { padding: 6px 10px; }
 .position-form .position-section { padding: 9px 11px; }
@@ -3125,6 +3223,25 @@ a.hc-cell-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 1
 .position-cell .badge { white-space: nowrap; padding-left: 8px; padding-right: 8px; }
 .position-member { margin: 0 0 10px; font-size: 15px; }
 .position-form .actions { margin-top: 14px; }
+/* The position sheet's form sits inside .position-form, so the rule that drops
+   the body's bottom padding under a sticky bar (it only matches a form that is
+   a direct child of the body) never applied here: 22px of card colour stayed
+   below the Save bar and made the footer look twice its height. The bar is the
+   last item in the form's flow, so the body reserves no space under it at any
+   width: the old phone overhang only lined the bar up while the body scrolled,
+   and a sheet too short to scroll showed a strip of card colour beneath it. */
+.modal-body:has(> .position-form form > .actions:last-child) { padding-bottom: 0; }
+/* The sheet's form is nested, so the rule that clears the form's own bottom
+   margin under a sticky bar (it only matches a form that is a direct child of
+   the body) missed it: the margin pushed the wrapper past the bar and left a
+   strip of card colour under it once the body's padding was gone. */
+.modal-body .position-form > form { margin-bottom: 0; }
+/* The sheet tightens everything above the fields, so its Save bar is trimmed to
+   match: the Save button keeps its field height, the band around it loses the
+   extra air. */
+.modal-body .position-form form > .actions:last-child {
+  padding-top: 8px; padding-bottom: 8px; margin-bottom: 0; bottom: 0;
+}
 .badge.position { background: var(--chip-brand-bg); color: var(--link); }
 /* The role chip opens the position dialog itself, so it carries the link and
    needs its own affordance instead of the removed Change text beside it. */
@@ -3158,6 +3275,9 @@ a.hc-cell-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 1
   .reports-filter-box > form.filters .actions { margin-top: 0; }
   .reports-filter-box > form.filters input,
   .reports-filter-box > form.filters .actions .btn { min-height: 44px; }
+  .reports-filter-box > form.filters select { min-height: 44px; }
+  .reports-filter .reports-tabs .btn { min-height: 44px; }
+  .reports-filter .reports-quick .quick-chip { min-height: 44px; justify-content: center; padding-left: 10px; padding-right: 10px; }
   .reports-filter-box > summary .range {
     margin-left: 4px; color: var(--muted); font-size: 12.5px; font-weight: 500;
   }
@@ -3331,9 +3451,25 @@ body { background: var(--bg); }
   .list-tbl td[data-col="fellowship"],
   .list-tbl td[data-col="sector"] { white-space: normal; overflow-wrap: anywhere; }
 }
+/* Very wide desktops (≥1760px): a fixed 1560px cap put wide dead margins back
+   beside the content. Use the full width like 1280/1366 laptops; the 1200px
+   block's clamp padding keeps a small gutter, capped at 56px per side. */
 @media (min-width: 1760px) {
-  .container { max-width: 1560px; }
-  .container:has(.tbl-wrap) { max-width: 1680px; }
+  .container, .container:has(.tbl-wrap) { max-width: none; }
+}
+/* 1181–1440px laptops (1280 and 1366 are the common sizes): the header ran
+   out of room by about 90px, so "Administration" dropped to a second row and
+   left an empty strip beside it. Trim the bar's padding, gaps and label sizes
+   a little instead, so every nav item stays on one line. */
+@media (min-width: 1181px) and (max-width: 1440px) {
+  .topbar { padding-left: 16px; padding-right: 16px; gap: 12px; }
+  .topbar .brand { gap: 9px; }
+  .topbar .brand img { width: 30px; height: 30px; }
+  .topbar .brand-name { font-size: 15px; }
+  .topbar nav { gap: 1px; }
+  .topbar nav a, .topbar nav .nav-admin > summary { padding: 8px 9px; font-size: 14px; }
+  .topbar .who { gap: 7px; }
+  .topbar .langswitch a { padding: 0 6px; }
 }
 .page-head { align-items: flex-start; gap: 16px; margin-bottom: 20px; }
 .page-head h1 { font-size: 30px; font-weight: 800; letter-spacing: -.035em; line-height: 1.24; }
@@ -3364,6 +3500,42 @@ body { background: var(--bg); }
 .row-actions-cell { width: 1%; white-space: nowrap; }
 .row-icon-actions { display: inline-flex; align-items: center; gap: 6px; }
 .row-icon-actions form { display: inline-flex; margin: 0; }
+/* Row overflow menu on the member list: the quiet ⋯ trigger keeps a row to
+   one primary action, while Assign and Delete wait inside the menu. The menu
+   opens below the row so a delete confirm cannot be clipped by the wrapper. */
+.row-menu { position: relative; display: inline-block; }
+.row-menu > summary { list-style: none; }
+.row-menu > summary::-webkit-details-marker { display: none; }
+.row-menu-btn { user-select: none; }
+.row-menu-list {
+  position: absolute; z-index: 45; top: calc(100% + 6px); right: 0;
+  min-width: 180px; padding: 6px; display: flex; flex-direction: column; gap: 2px;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 14px 34px rgba(2, 8, 23, .25);
+}
+/* Opened upward when the row sits near the bottom of the screen (see
+   initRowMenus in app.js); the menu stays inside the viewport either way. */
+.row-menu-list.menu-up { top: auto; bottom: calc(100% + 6px); }
+.row-menu-list a, .row-menu-list button {
+  display: flex; align-items: center; min-height: 38px; padding: 7px 10px;
+  border: 0; border-radius: var(--radius-sm); background: transparent;
+  color: var(--ink); font: inherit; font-size: 13.5px; text-align: left;
+  text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+.row-menu-list a:hover { background: var(--chip-bg); }
+.row-menu-list form { display: block; margin: 0; }
+.row-menu-list form button { width: 100%; color: var(--err-ink); }
+.row-menu-list form button:hover { background: var(--err-bg); }
+/* Duplicate warning for administrators: a small amber badge beside the row
+   actions, so a row that looks like another record is easy to spot. */
+.dup-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border-radius: 999px; flex: none;
+  background: var(--warn-bg); color: var(--warn-ink);
+  font-size: 13px; font-weight: 800; line-height: 1; text-decoration: none;
+  box-shadow: inset 0 0 0 1px var(--warn-ink);
+}
+.dup-badge:hover { text-decoration: none; }
 .btn.icon-btn {
   width: 36px; min-width: 36px; height: 36px; min-height: 36px; padding: 0;
   display: inline-flex; align-items: center; justify-content: center;
@@ -3404,26 +3576,27 @@ th { font-size: 13px; }
 .modal-head h3 { font-size: 19px; font-weight: 700; }
 .modal-body { padding: 22px 24px; }
 .modal-body form > .actions:last-child {
-  margin-left: -24px; margin-right: -24px; margin-bottom: -22px; padding: 14px 24px;
+  margin-left: -24px; margin-right: -24px; margin-bottom: 0; bottom: 0; padding: 14px 24px;
 }
+/* The bar sits on the card's bottom edge at every width. The -22px margins it
+   used on phones only lined up while the body scrolled, so a sheet shorter than
+   the viewport kept a strip of card colour under the bar; the body now reserves
+   no space under it and the bar's own bottom padding is the air the button
+   needs. Matched on any form that ends in the bar, not only one that is a
+   direct child: the position sheet wraps its form in .position-form. */
+.modal-body:has(form > .actions:last-child) { padding-bottom: 0; }
+.modal-body:has(form > .actions:last-child) form:has(> .actions:last-child) { margin-bottom: 0; }
+/* The compact editors (New church, New cluster) close with a plain row rather
+   than the sticky bar, so the padding-bottom removed above would leave their Add
+   button against the card's bottom edge at every width. */
+.modal-body .cluster-main-form > .actions:last-child { padding-bottom: 18px; }
 /* Desktop: a three-field form should not be mostly chrome. The header and the
-   sticky bar are trimmed, and the bar sits flush with the card's bottom edge
-   instead of leaving a strip of body padding under it. Phones keep the roomier
-   values above so the touch targets stay large. */
+   sticky bar are trimmed. Phones keep the roomier values above so the touch
+   targets stay large. */
 @media (min-width: 761px) {
   .modal-head { padding: 13px 24px; }
   .modal-head h3 { font-size: 17px; line-height: 1.3; }
-  .modal-body:has(> form > .actions:last-child) { padding-bottom: 0; }
-  /* The global form margin would otherwise leave a strip of card under the bar. */
-  .modal-body:has(> form > .actions:last-child) > form { margin-bottom: 0; }
-  .modal-body form > .actions:last-child {
-    margin-left: -24px; margin-right: -24px; margin-bottom: 0;
-    padding: 10px 24px; bottom: 0;
-  }
-  /* The compact editors (New church, New department, Add pastor) close with a
-     plain row rather than the sticky bar, so the padding-bottom removed above
-     would leave their Add button against the card's bottom edge. */
-  .modal-body .cluster-main-form > .actions:last-child { padding-bottom: 18px; }
+  .modal-body form > .actions:last-child { padding: 10px 24px; }
 }
 .flash { border-radius: var(--radius); }
 .footer { padding: 30px 16px 38px; font-size: 12.5px; }
@@ -3447,11 +3620,9 @@ th { font-size: 13px; }
   .stat { padding: 18px 20px; min-height: 108px; }
   .stat .n { font-size: 31px; }
   /* Match the body's real 22px/24px padding: the fixed 18px insets left a
-     strip of card colour down both sides of the phone save bar. */
-  .modal-body form > .actions:last-child {
-    margin-left: -24px; margin-right: -24px; margin-bottom: -22px; bottom: -22px;
-    padding: 13px 24px;
-  }
+     strip of card colour down both sides of the phone save bar. The bar is
+     already flush at every width, so only the touch-sized padding changes. */
+  .modal-body form > .actions:last-child { padding: 13px 24px; }
 }
 /* ---------- label typography per language ----------
    Uppercase and letter-spacing are Latin-only devices: they destroy Myanmar
@@ -3490,6 +3661,185 @@ th { font-size: 13px; }
    region names can still be shaped legibly at. */
 .assign-hero .position-hero-home { font-size: 13px; line-height: 1.6; }
 .assign-search { margin-bottom: 0; }
+
+/* The region sheet keeps a 520px column on desktop (the church dialog's 620px
+   is wider than these short, one-line controls need). Its body takes the height
+   left by the header, so the sticky action bar sits below the candidate list
+   instead of covering it while the dialog is still short. */
+.modal-card.sheet {
+  width: min(520px, 100%); height: min(640px, calc(100dvh - 40px));
+  /* The sticky footer paints to the card's edges, so without this the bottom
+     corners come out square over the sheet's radius. */
+  overflow: hidden;
+}
+.modal-card.sheet .modal-body { flex: 1 1 auto; min-height: 0; }
+
+/* ---------- region add-leader sheet ----------
+   The post's scope and the priority rule sit in one tinted band instead of the
+   larger profile hero the church dialog carries; this dialog is about a team,
+   not one person. */
+.assign-info {
+  display: flex; align-items: flex-start; gap: 10px; padding: 12px; margin-bottom: 14px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: linear-gradient(145deg, var(--chip-brand-bg), var(--surface));
+}
+.assign-info-icon {
+  flex: none; display: grid; place-items: center; width: 28px; height: 28px;
+  border-radius: 50%; background: var(--chip-brand-bg); color: var(--link);
+}
+.assign-info-icon svg { width: 16px; height: 16px; }
+.assign-info-body { min-width: 0; }
+.assign-info-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.assign-info-line strong { font-size: 13.5px; color: var(--ink); overflow-wrap: anywhere; }
+.assign-info-line > span { color: var(--muted); font-size: 13px; }
+.assign-info-line > span strong { font-size: 13px; color: var(--ink); }
+.assign-info p { margin: 3px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.5; }
+/* Latin-only micro-label: the per-language rule below drops the tracking for
+   Myanmar and Korean, where uppercase cannot help. */
+.assign-section-title {
+  display: flex; align-items: center; gap: 6px; margin: 0 0 2px;
+  color: var(--muted); font-size: 11px; font-weight: 700;
+  letter-spacing: .07em; text-transform: uppercase;
+}
+.assign-count {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 16px; height: 16px; padding: 0 5px; border-radius: 999px;
+  background: var(--chip-bg); color: var(--muted);
+  font-size: 10px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums;
+  letter-spacing: 0; text-transform: none;
+}
+/* The team card sits between the info band and the form, which have no gap of
+   their own, so it carries the spacing on both sides. */
+.modal-body > .region-holder-list { margin-bottom: 14px; }
+.assign-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
+.assign-dot.is-holder { background: var(--link); }
+
+/* Priority stepper: a label box, a bare number and two buttons in one 32px
+   control. The buttons drive the native input's stepUp()/stepDown(), so the
+   value still works with a keyboard, a spinner-free phone keypad and the form.
+   .priority-value is deliberately deep enough to beat the global input height. */
+.priority-stepper {
+  display: flex; align-items: stretch; height: 32px; overflow: hidden;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--field-bg);
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.priority-stepper:focus-within {
+  border-color: var(--link);
+  box-shadow: 0 0 0 2px var(--chip-brand-bg);
+}
+.priority-stepper-label {
+  display: flex; align-items: center; padding: 0 10px;
+  border-right: 1px solid var(--line); background: var(--surface-3);
+  color: var(--muted); font-size: 10.5px; font-weight: 600;
+  letter-spacing: .05em; text-transform: uppercase; white-space: nowrap;
+}
+.priority-stepper-controls { display: flex; align-items: center; }
+.stepper-btn {
+  display: grid; place-items: center; width: 22px; height: 100%;
+  padding: 0; border: 0; background: transparent; color: var(--muted); cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+.stepper-btn:hover { background: var(--surface-2); color: var(--ink); }
+.stepper-btn:active { background: var(--line); }
+.stepper-btn svg { width: 11px; height: 11px; }
+.priority-stepper input.priority-value {
+  width: 30px; height: 100%; padding: 0; border: 0; border-radius: 0;
+  background: transparent; box-shadow: none;
+  color: var(--ink); font-size: 13px; font-weight: 600; text-align: center;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield; -moz-appearance: textfield;
+}
+.priority-stepper input.priority-value::-webkit-outer-spin-button,
+.priority-stepper input.priority-value::-webkit-inner-spin-button {
+  -webkit-appearance: none; margin: 0;
+}
+.priority-stepper input.priority-value:focus { outline: none; border: 0; box-shadow: none; }
+
+/* Candidate rows: a status dot and the church badge carry the same reading as
+   the current-team row. The radio stays in the DOM for selection and the
+   keyboard; only its chrome is hidden. */
+.assign-row:has(.assign-dot) input[type="radio"] {
+  position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none;
+}
+.assign-badge {
+  margin-left: auto; max-width: 45%; padding: 2px 7px; border-radius: 4px;
+  background: var(--chip-bg); color: var(--muted); font-size: 11px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.assign-row:has(input:checked) .assign-dot { background: var(--link); }
+
+.assign-footer-priority { display: inline-flex; align-items: center; gap: 6px; }
+.assign-footer-priority .field-tip::after { left: 0; right: auto; }
+@media (max-width: 640px) {
+  .assign-footer-priority .field-tip::after {
+    left: auto; right: 0; bottom: calc(100% + 6px); width: max-content; max-width: 240px;
+  }
+}
+/* Phones: the team card stacks so the priority, Save and Delete share one full
+   row, and the dialog becomes a bottom sheet. */
+@media (max-width: 480px) {
+  .modal:has(.modal-card.sheet) { align-items: flex-end; padding: 0; }
+  .modal-card.sheet {
+    width: 100%; max-width: 100%; height: auto;
+    max-height: calc(100dvh - 10px); border-radius: 14px 14px 0 0;
+  }
+  .region-holder-row { flex-direction: column; align-items: stretch; }
+  .region-holder-actions { width: 100%; margin-left: 0; }
+  .region-holder-actions form.region-holder-priority { flex: 1 1 auto; }
+  .region-holder-actions .priority-stepper { flex: 1 1 auto; }
+  .region-holder-actions .priority-stepper-controls { flex: 1; }
+  .region-holder-actions .priority-stepper input.priority-value { flex: 1; width: auto; }
+  .assign-actions.assign-actions { flex-direction: column; align-items: stretch; }
+  .assign-footer-priority, .assign-footer-priority .priority-stepper { width: 100%; }
+  .assign-footer-priority .priority-stepper-controls { flex: 1; }
+  .assign-footer-priority .priority-stepper input.priority-value { flex: 1; width: auto; }
+  .assign-actions-buttons { width: 100%; }
+  .assign-actions-buttons .btn { flex: 1; }
+  .region-holder-row .btn.sm { flex: 0 0 auto; }
+}
+/* Short windows: at 530px tall the sheet is 466px, the band and the spacing
+   push the candidate list under the sticky footer, and nothing of the list is
+   reachable without scrolling. The band drops its explanatory line, the row
+   padding and gaps tighten, and the sheet takes the window height so two to
+   three candidates stay above the footer. */
+@media (max-height: 640px) {
+  .modal-card.sheet .modal-head { padding: 8px 18px; }
+  .modal-card.sheet .modal-head h3 { font-size: 16px; }
+  .modal-card.sheet .modal-body { padding: 8px 14px 0; }
+  .modal-card.sheet .assign-info { padding: 6px 9px; margin-bottom: 6px; gap: 8px; }
+  .modal-card.sheet .assign-info p { display: none; }
+  .modal-card.sheet .assign-info-icon { width: 22px; height: 22px; }
+  .modal-card.sheet .assign-info-icon svg { width: 13px; height: 13px; }
+  .modal-card.sheet .assign-info-line strong { font-size: 12.5px; }
+  .modal-card.sheet .assign-section-title { margin: 0; font-size: 10.5px; }
+  .modal-card.sheet .region-holder-list { gap: 4px; margin-bottom: 6px; }
+  .modal-card.sheet .region-holder-row { padding: 5px 9px; }
+  .modal-card.sheet form.assign-form { gap: 6px; }
+  .modal-card.sheet .assign-search input { height: 32px; }
+  .modal-card.sheet .assign-hint { display: none; }
+  .modal-card.sheet .assign-list { min-height: 146px; padding: 6px; }
+  /* The sticky bar's negative margins are cut for the 20px body padding; the
+     compact padding here would leave a 6px overhang and a sideways scrollbar. */
+  .modal-card.sheet .modal-body form > .actions:last-child {
+    margin-left: -14px; margin-right: -14px; margin-bottom: 0; bottom: 0;
+    padding: 7px 14px;
+  }
+}
+/* The global 88dvh cap costs a short desktop window ~60px it needs for the
+   list; on a phone the sheet is bottom-anchored and sizes to its content. */
+@media (max-height: 640px) and (min-width: 481px) {
+  .modal:has(.modal-card.sheet) { padding: 8px; }
+  .modal-card.sheet { height: calc(100dvh - 16px); max-height: none; }
+}
+
+/* Light theme: --muted is tuned for the white page and falls to 4.1-4.4:1 on
+   the tinted band, the inset stepper label and the chips, which is under AA for
+   this small text; those labels take a darker slate instead. */
+:root[data-theme="light"] :is(
+  .assign-info p, .assign-info-line > span, .assign-section-title,
+  .assign-count, .priority-stepper-label, .assign-badge, .assign-hint
+) { color: #475569; }
+
 /* The priority of the person being added sits in the footer beside Save. The
    current-team rows above already show each holder's own priority, so a second
    full-width Priority field in the body read as the same control twice; the
@@ -3497,9 +3847,12 @@ th { font-size: 13px; }
 .modal-body form > .actions.assign-actions { justify-content: space-between; }
 .assign-priority-inline { display: inline-flex; align-items: center; gap: 8px; }
 .assign-priority-inline .lbl-row { margin-bottom: 0; }
-.assign-priority-inline .lbl { margin: 0; }
+/* Matches the compact Priority label inside each current-team row, so the two
+   priority controls no longer read as different sizes. */
+.assign-priority-inline .lbl { margin: 0; font-size: 12.5px; }
 .assign-priority-inline input[type="number"] {
-  width: 68px; height: 34px; padding: 0 6px; text-align: center;
+  width: 58px; height: 32px; padding: 0 4px; text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 /* The dot sits at the sheet's left edge in this footer, so its bubble grows
    rightwards; the default right-anchored bubble ran off the sheet and was
@@ -3522,6 +3875,9 @@ th { font-size: 13px; }
 .assign-list {
   display: grid; gap: 4px; flex: 1 1 auto; min-height: 120px; max-height: 300px;
   align-content: start; overflow-y: auto; overscroll-behavior: contain;
+  /* Keep the scrollbar in its own gutter so it never covers a row's church
+     name, and only appears once the list actually scrolls. */
+  scrollbar-gutter: stable; scrollbar-width: thin;
   padding: var(--space-2); border: 1px solid var(--line); border-radius: var(--radius);
   background: var(--surface-3);
 }
@@ -3529,13 +3885,23 @@ th { font-size: 13px; }
   display: flex; align-items: center; gap: var(--space-3);
   padding: 8px 10px; border: 1px solid transparent; border-radius: var(--radius-sm);
   background: var(--card); cursor: pointer;
+  transition: border-color .12s ease, background .12s ease;
 }
-.assign-row:hover { border-color: var(--line-strong); }
+.assign-row:hover { border-color: var(--line-strong); background: var(--surface-2); }
 .assign-row input { margin: 0; }
+/* The chosen candidate keeps the same highlight as the current holder, so the
+   list answers "who am I about to add?" before Save is pressed. */
+.assign-row:has(input:checked) { border-color: var(--link); background: var(--surface-2); }
+.assign-row:has(input:focus-visible) { outline: 2px solid var(--link); outline-offset: -2px; }
 .assign-row.is-current { border-color: var(--link); }
 .assign-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .assign-name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
-.assign-meta { margin-left: auto; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.assign-meta {
+  margin-left: auto; color: var(--muted); font-size: 12.5px; white-space: nowrap;
+  /* A long Myanmar church name gives way to the person's name instead of
+     widening the row. */
+  max-width: 45%; overflow: hidden; text-overflow: ellipsis;
+}
 .assign-empty { padding: var(--space-4); text-align: center; color: var(--muted); }
 .assign-hint { margin: 0; color: var(--muted); font-size: 11.5px; }
 /* One "clear the post" row, so it must not inherit the candidate list's floor:
@@ -3577,7 +3943,8 @@ th { font-size: 13px; }
 :not(:lang(en)) :is(
   .org-node-role, .org-church-kicker, .org-supervision-title, .nav-menu-label,
   .pastor-section legend, .detail-item .k, .edit-change .k, .edit-pair .k,
-  .regional-candidate-group h4, .cluster-kicker, .cluster-cell-group h4
+  .regional-candidate-group h4, .cluster-kicker, .cluster-cell-group h4,
+  .assign-section-title, .priority-stepper-label
 ) { text-transform: none; letter-spacing: 0; }
 
 /* ---------- members list on a phone ----------
@@ -3609,9 +3976,9 @@ th { font-size: 13px; }
      phone; roles are on the member page, which the row already links to. */
   .members-tbl .member-role-inline { display: none; }
   .members-tbl td[data-col="status"] .badge { white-space: nowrap; }
-  /* One row action on a phone: Edit stays, Delete is on the member page and in
-     the bulk bar, where it is harder to hit by accident. */
-  .members-tbl .row-icon-actions form { display: none; }
+  /* Delete stays behind the ⋯ menu on a phone too, so a thumb cannot hit it
+     by accident while the row is being tapped for Edit. */
+  .members-tbl .row-icon-actions .row-menu-list form { display: block; }
 }
 @media (max-width: 380px) {
   .members-tbl :is(th, td)[data-col="age"] { display: none; }
@@ -3689,10 +4056,13 @@ a.audit-entity.is-link:hover { background: var(--chip-brand-bg); text-decoration
 .audit-summary { display: block; margin-top: 2px; }
 .audit-device { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
 .audit-ip { display: block; font-size: 11.5px; }
-.audit-detail details > summary { cursor: pointer; color: var(--muted); font-size: 12px;
+.audit-detail details > summary { cursor: pointer; color: var(--ink); font-size: 12.5px;
   /* Rows are opened by tapping this line; 12px text left it 27px tall. */
-  display: list-item; min-height: 36px; padding: 6px 0; overflow-wrap: anywhere; }
-.audit-detail details > summary:hover { color: var(--ink); }
+  display: list-item; min-height: 36px; padding: 6px 0;
+  /* The change line is long (old → new values); keep it inside the cell. */
+  white-space: normal; overflow-wrap: anywhere; }
+.audit-detail details > summary:hover { color: var(--link); }
+.audit-detail details > summary.is-empty { color: var(--muted); }
 .audit-ua { margin-top: 6px; font-size: 11.5px; line-height: 1.55; color: var(--muted); overflow-wrap: anywhere; }
 @media (max-width: 900px) {
   .audit-wrap { overflow: visible; border: 0; background: transparent; }
@@ -3932,8 +4302,9 @@ a.audit-entity.is-link:hover { background: var(--chip-brand-bg); text-decoration
   .members-tbl td[data-col="name"] {
     position: static; left: auto; z-index: auto; background: transparent; box-shadow: none;
     grid-column: 1 / -1; max-width: none; overflow: visible;
-    /* Leaves room for the checkbox and the edit action in the top corner. */
-    padding: 0 84px 8px 0; margin-bottom: 2px;
+    /* Leaves room for the checkbox and the two icon actions in the top corner:
+       48px of icons plus a 6px gap, measured from the card's content edge. */
+    padding: 0 108px 8px 0; margin-bottom: 2px;
     border-bottom: 1px solid var(--hairline);
     font-size: 15.5px; white-space: normal;
   }
@@ -3949,7 +4320,9 @@ a.audit-entity.is-link:hover { background: var(--chip-brand-bg); text-decoration
   /* The cards stack, so phone and township fit again; on a phone those are the
      two fields people look a member up by. */
   .members-tbl tbody :is(td)[data-col="phone"],
-  .members-tbl tbody :is(td)[data-col="township"] { display: block; }
+  .members-tbl tbody :is(td)[data-col="township"] {
+    display: block; white-space: normal; overflow-wrap: anywhere;
+  }
   /* Home cell is one of the facts you scan for on a phone, so it keeps its own
      full-width line instead of being hidden below 520px. */
   .members-tbl tbody td[data-col="homeCell"] { grid-column: 1 / -1; }
@@ -3968,7 +4341,7 @@ a.audit-entity.is-link:hover { background: var(--chip-brand-bg); text-decoration
     padding: 0; margin: 0; border: 0; box-shadow: none; z-index: 1;
     background: transparent;
   }
-  .members-tbl tbody td.row-actions-cell form { display: none; }
+  .members-tbl tbody td.row-actions-cell .row-menu-list form { display: block; }
   .members-tbl tbody td.row-actions-cell .btn.icon-btn {
     width: 34px; min-width: 34px; height: 34px; min-height: 34px;
   }
@@ -4266,5 +4639,84 @@ html.is-navigating, html.is-navigating body { cursor: progress; }
 }
 @media (max-width: 360px) {
   .topbar .who-link { max-width: 56px; }
+}
+
+/* Phones/tablets (≤900px): the header was 127px tall because a later block
+   wrapped the nav onto two rows, and every control was only ~30px tall.
+   Keep the nav on one swipeable row instead (app.js positions the open
+   dropdown with fixed coordinates, so the scrolling row cannot clip it)
+   and give every header control a 44px touch target. This block sits last
+   so it wins over the smaller padding/height rules above. */
+@media (max-width: 900px) {
+  :root { --sticky-top: 84px; }
+  .topbar { padding: 6px 12px; gap: 6px 10px; min-height: 0; }
+  /* The brand takes the rest of the first row, so the account controls sit
+     beside it instead of wrapping under it and costing a third row. On a
+     360px screen the row stays tight: the name is already ellipsized. */
+  .topbar .brand { min-height: 44px; flex: 1 1 auto; min-width: 0; }
+  .topbar .theme-toggle { width: 44px; height: 44px; min-height: 44px; }
+  .topbar .langswitch { padding: 0 2px; }
+  .topbar .langswitch a {
+    min-height: 44px; padding: 0 10px;
+    display: inline-flex; align-items: center;
+  }
+  /* The account block's content is ~408px wide, wider than a phone row, so
+     it wrapped under the brand and cost a third row. Let it shrink instead:
+     the name ellipsizes (min-width: 0) while every control keeps its 44px
+     height. */
+  .topbar .who {
+    flex: 0 1 auto; min-width: 0; margin-left: auto; gap: 6px;
+    /* Line breaking uses each item's hypothetical size (its flex base size,
+       clamped by min/max width) BEFORE any shrinking, so a ~400px account
+       block wrapped under the brand even though it could shrink to fit.
+       Clamping it to the row minus the brand keeps it on the first line;
+       the name then ellipsizes. */
+    max-width: calc(100% - 48px);
+    /* .who is a flex item of the topbar and a flex container itself; a
+       nowrap row of theme button + language + name + sign-out exceeds a
+       phone row, so let the block shrink and the name ellipsizes. */
+    flex-wrap: nowrap;
+  }
+  .topbar .langswitch { flex: none; height: 44px; box-sizing: border-box; }
+  .topbar .who-link {
+    min-height: 44px; padding: 0 4px;
+    display: inline-flex; align-items: center;
+    flex: 0 1 auto; min-width: 0;
+  }
+  .topbar .who form .btn {
+    min-height: 44px; padding: 0 12px;
+    display: inline-flex; align-items: center;
+  }
+  .topbar .who form { flex: none; }
+  .topbar nav {
+    order: 3; flex-basis: 100%;
+    flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    padding: 0 2px 2px;
+  }
+  .topbar nav::-webkit-scrollbar { display: none; }
+  .topbar nav > * { flex: none; }
+  .topbar nav .sep { display: none; }
+  .topbar nav a, .topbar nav .nav-admin > summary {
+    min-height: 44px; padding: 10px 12px;
+    display: inline-flex; align-items: center;
+    font-size: 14px; line-height: 1.2; white-space: nowrap;
+  }
+  .topbar nav .nav-menu a {
+    min-height: 44px; padding: 10px 12px;
+    display: flex; align-items: center;
+  }
+}
+/* Very narrow phones (≤360px): the 44px touch targets above leave no room
+   for the name, which shrinks to an 8px sliver while Sign Out spills past
+   the right edge. Trade a little height for width: the name ellipsizes to
+   a readable stub instead of vanishing, and the row fits the viewport. */
+@media (max-width: 360px) {
+  .topbar .theme-toggle { width: 36px; height: 36px; min-height: 36px; }
+  .topbar .langswitch { height: 36px; font-size: 11px; }
+  .topbar .langswitch a { min-height: 36px; padding: 0 6px; }
+  .topbar .who-link { max-width: 64px; flex: 0 1 auto; min-width: 0; }
+  .topbar .who form .btn { min-height: 36px; padding: 0 9px; }
+  .topbar .brand { min-height: 36px; }
 }
 `; // end of stylesheet

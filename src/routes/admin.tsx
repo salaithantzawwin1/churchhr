@@ -28,6 +28,11 @@ import { AuditLogPage, type AuditRow } from "../views/audit";
 import { loadRegionalChurches, regionalChurchName } from "../org-units";
 import { loadBranding } from "../branding";
 import { BrandingPage } from "../views/branding";
+import { AutoLogoutPage } from "../views/settings";
+import {
+  IDLE_MAX_MINUTES, IDLE_MIN_MINUTES, SESSION_DAYS_MAX, SESSION_DAYS_MIN,
+  loadIdleTimeoutMinutes, loadSessionTtlDays, saveIdleTimeoutMinutes, saveSessionTtlDays,
+} from "../settings";
 
 export const adminRoutes = new Hono<AppEnv>();
 
@@ -277,6 +282,48 @@ adminRoutes.post("/branding", requirePermission("users.manage"), requireAllState
        WHERE id = 1`);
   }
   return c.redirect("/admin/branding?ok=branding-saved", 303);
+});
+
+// ---------- Session settings ----------
+
+/** Digits only, inside the range the page offers: a typed 0 or 99999 must not
+ *  disable the timer or park an account for years. */
+function rangedInt(raw: string, min: number, max: number): number | null {
+  if (!/^\d{1,4}$/.test(raw)) return null;
+  const n = Number(raw);
+  return n >= min && n <= max ? n : null;
+}
+
+adminRoutes.get("/settings", requirePermission("users.manage"), requireAllStates, async (c) => {
+  const db = getDb(c.env);
+  return c.html(
+    <AutoLogoutPage
+      user={c.get("user")} perms={c.get("perms")}
+      flash={flashFromQuery(c.req.query(), c.get("lang"))}
+      lang={c.get("lang")}
+      minutes={await loadIdleTimeoutMinutes(db)} min={IDLE_MIN_MINUTES} max={IDLE_MAX_MINUTES}
+      days={await loadSessionTtlDays(db)} minDays={SESSION_DAYS_MIN} maxDays={SESSION_DAYS_MAX} />,
+  );
+});
+
+adminRoutes.post("/settings", requirePermission("users.manage"), requireAllStates, async (c) => {
+  const db = getDb(c.env);
+  const body = await c.req.parseBody();
+  const minutes = rangedInt(s(body.idle_minutes).trim(), IDLE_MIN_MINUTES, IDLE_MAX_MINUTES);
+  if (minutes === null) return c.redirect(errRedirect("/admin/settings", "adm.errIdleRange"), 303);
+  const days = rangedInt(s(body.session_days).trim(), SESSION_DAYS_MIN, SESSION_DAYS_MAX);
+  if (days === null) return c.redirect(errRedirect("/admin/settings", "adm.errSessionRange"), 303);
+  const [prevMinutes, prevDays] = await Promise.all([loadIdleTimeoutMinutes(db), loadSessionTtlDays(db)]);
+  await saveIdleTimeoutMinutes(db, minutes);
+  await saveSessionTtlDays(db, days);
+  // The trail must name who changed the timer and from what to what; the POST
+  // classifier only knows the path, so the route supplies the detail itself.
+  c.set("auditNote", {
+    action: "settings.update",
+    entity: "settings",
+    summary: `Auto logout ${prevMinutes} → ${minutes} min · Session lifetime ${prevDays} → ${days} days`,
+  });
+  return c.redirect("/admin/settings?ok=settings-saved", 303);
 });
 
 adminRoutes.get("/users", requirePermission("users.manage"), requireAllStates, async (c) => {
