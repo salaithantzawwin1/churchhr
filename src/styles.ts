@@ -1780,6 +1780,10 @@ a.gap-tile:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px;
 .org-departments { margin: 0 0 18px; }
 .org-dept-grid { margin-top: 0; }
 .org-section-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+/* Org main church card: the three header actions sit centered on their own
+   row under the title, instead of hugging the right edge. Scoped to the
+   card so the other section heads keep their right-aligned actions. */
+.org-main-church .org-section-actions { flex: 1 1 100%; justify-content: center; }
 .org-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: auto; padding-top: 8px; }
 .org-card-actions .org-card-link { margin-top: 0; padding-top: 0; }
 /* Collapsible section head, not a form control: the boxed bar read as an empty
