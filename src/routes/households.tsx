@@ -767,6 +767,12 @@ householdsRoutes.post("/:id/add-member", requirePermission("members.create"), as
 
   const { values, errors, data } = readMemberForm(input, {
     scope, options: allOptions, regions: allRegions, t: getDict(lang),
+    // The household's own placement fills the form; keep it valid even when an
+    // administrator disabled that cell or township after the household existed.
+    keep: {
+      optionIds: [homeCellId, groupId].filter((n): n is number => typeof n === "number"),
+      township: family.township,
+    },
   });
   const render = (status: 400 | 200, duplicates: DuplicateCandidate[] = []) =>
     c.html(

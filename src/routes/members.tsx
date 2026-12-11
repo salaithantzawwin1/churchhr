@@ -1694,6 +1694,14 @@ membersRoutes.post("/:id", requirePermission("members.update"), async (c) => {
   const allRegions = await loadRegions(db);
   const { values, errors, data } = readMemberForm(body, {
     scope, options, departments, regions: allRegions, t: getDict(c.get("lang")),
+    // A value disabled after this member was saved stays valid for this record.
+    keep: {
+      optionIds: ["ethnicity_id", "education_id", "family_group_id", "fellowship_category_id", "sector_id", "group_id", "home_cell_id"]
+        .map((k) => (existing as any)[k])
+        .filter((n): n is number => typeof n === "number"),
+      township: existing.township,
+      bloodType: existing.blood_type,
+    },
   });
   const photo = parsePhoto(body, msg);
   if (photo.error) errors.push(photo.error);

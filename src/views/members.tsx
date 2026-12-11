@@ -717,25 +717,26 @@ export function MemberFormFragment(props: FormProps & { modal?: boolean }) {
             </label>
             <label class="field">
               <span class="lbl">{t("form.blood")}</span>
-              <select name="blood_type">
+              <select name="blood_type" data-region-filter="1">
                 <option value="">{t("form.choose")}</option>
                 {(() => {
-                  // The std eight always stay selectable; managed options (with
-                  // their code) are merged on top of them, replacing a std entry
-                  // when the label matches, so enabling one managed blood type
-                  // never hides the rest of the list.
-                  const rows = BLOOD_TYPES.map((b) => ({ value: b, text: b }));
-                  for (const o of options.blood_type ?? []) {
-                    const key = o.label.trim().toLowerCase();
-                    const at = rows.findIndex((r) => r.value.trim().toLowerCase() === key);
-                    const row = { value: o.label, text: optionText(o.code, o.label) };
-                    if (at >= 0) rows[at] = row;
-                    else rows.push(row);
-                  }
+                  // Dropdown option management owns the list. A state with no
+                  // enabled blood options keeps the standard eight, which is
+                  // also what the validator accepts there.
+                  const managed = options.blood_type ?? [];
+                  const rows = managed.length > 0
+                    ? managed.map((o) => ({
+                        value: o.label, text: optionText(o.code, o.label),
+                        region: o.regionId === 0 ? "" : String(o.regionId),
+                      }))
+                    : BLOOD_TYPES.map((b) => ({ value: b, text: b, region: "" }));
+                  // Keep the record's own value even after it is disabled.
                   if (v.blood_type && !rows.some((r) => r.value === v.blood_type)) {
-                    rows.push({ value: v.blood_type, text: v.blood_type });
+                    rows.push({ value: v.blood_type, text: v.blood_type, region: "" });
                   }
-                  return rows.map((r) => <option value={r.value} selected={v.blood_type === r.value}>{r.text}</option>);
+                  return rows.map((r) => (
+                    <option value={r.value} data-region={r.region} selected={v.blood_type === r.value}>{r.text}</option>
+                  ));
                 })()}
               </select>
             </label>
