@@ -3,7 +3,7 @@ import type { Flash } from "./layout";
 import type { SessionUser } from "../session";
 import type { OptionRow } from "../lookup";
 import { ageFromDate, formatPhone, optionLabel, optionText, qs, todayInYangon } from "../util";
-import { BLOOD_TYPES, GENDERS, GENDERS_EN, GENDERS_KR, MARITAL_STATUSES, MARITAL_STATUSES_EN, MARITAL_STATUSES_KR, STATUSES, STATUSES_EN, STATUSES_KR } from "../enums";
+import { GENDERS, GENDERS_EN, GENDERS_KR, MARITAL_STATUSES, MARITAL_STATUSES_EN, MARITAL_STATUSES_KR, STATUSES, STATUSES_EN, STATUSES_KR } from "../enums";
 import { getDict, pluralLabel, type Lang } from "../i18n";
 import { HOPE_SCHOOL } from "../pastor-children";
 import type { EnrolmentRow } from "../student-enrolments";
@@ -720,16 +720,12 @@ export function MemberFormFragment(props: FormProps & { modal?: boolean }) {
               <select name="blood_type" data-region-filter="1">
                 <option value="">{t("form.choose")}</option>
                 {(() => {
-                  // Dropdown option management owns the list. A state with no
-                  // enabled blood options keeps the standard eight, which is
-                  // also what the validator accepts there.
-                  const managed = options.blood_type ?? [];
-                  const rows = managed.length > 0
-                    ? managed.map((o) => ({
-                        value: o.label, text: optionText(o.code, o.label),
-                        region: o.regionId === 0 ? "" : String(o.regionId),
-                      }))
-                    : BLOOD_TYPES.map((b) => ({ value: b, text: b, region: "" }));
+                  // Dropdown option management owns the list: a disabled blood
+                  // type is not offered here.
+                  const rows = (options.blood_type ?? []).map((o) => ({
+                    value: o.label, text: optionText(o.code, o.label),
+                    region: o.regionId === 0 ? "" : String(o.regionId),
+                  }));
                   // Keep the record's own value even after it is disabled.
                   if (v.blood_type && !rows.some((r) => r.value === v.blood_type)) {
                     rows.push({ value: v.blood_type, text: v.blood_type, region: "" });

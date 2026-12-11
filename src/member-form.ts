@@ -1,5 +1,5 @@
 import { asInt, isFutureDate, parseDateFlexible, s } from "./util";
-import { BLOOD_TYPES, GENDERS, MARITAL_STATUSES, STATUSES } from "./enums";
+import { GENDERS, MARITAL_STATUSES, STATUSES } from "./enums";
 import { ALL_STATES, normLabel, type OptionRow } from "./lookup";
 
 /** The member fields a form may post. The member form and the household
@@ -89,10 +89,9 @@ export function readMemberForm(
     opts.options.filter((o) => o.type === type && o.active === 1 &&
       (regionId === null || o.regionId === ALL_STATES || o.regionId === regionId));
 
-  // Blood type follows the management list. A state with no enabled blood
-  // options falls back to the standard eight, which is what its form shows.
-  const bloodOptions = managed("blood_type");
-  const bloodAllowed = bloodOptions.length > 0 ? bloodOptions.map((o) => o.label) : BLOOD_TYPES;
+  // Blood type follows the management list only: with every option disabled
+  // the form offers none, so no label is acceptable here either.
+  const bloodAllowed = managed("blood_type").map((o) => o.label);
   if (v.blood_type && !bloodAllowed.some((label) => sameLabel(v.blood_type, label)) &&
       !sameLabel(v.blood_type, keep.bloodType)) {
     errors.push(t("val.blood"));
