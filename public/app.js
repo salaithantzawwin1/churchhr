@@ -1657,6 +1657,19 @@
       form.setAttribute('data-dirty', '1');
     });
   }
+  // A failed fetch (offline / bad network) leaves the typed values in place;
+  // re-enable Save and tell the user to retry instead of navigating away.
+  function showNetworkError(button) {
+    if (button) button.disabled = false;
+    var err = bodyEl.querySelector('.modal-error');
+    if (!err) {
+      err = document.createElement('div');
+      err.className = 'modal-error';
+      err.setAttribute('role', 'alert');
+      bodyEl.insertBefore(err, bodyEl.firstChild);
+    }
+    err.textContent = 'Network error. Please try again.';
+  }
   bodyEl.addEventListener('input', markFormDirty);
   bodyEl.addEventListener('change', markFormDirty);
   bodyEl.addEventListener('submit', function (e) {
@@ -2218,17 +2231,7 @@
             else if (first) first.focus();
           });
         })
-        .catch(function () {
-          if (ajaxBtn) ajaxBtn.disabled = false;
-          var err = bodyEl.querySelector('.modal-error');
-          if (!err) {
-            err = document.createElement('div');
-            err.className = 'modal-error';
-            err.setAttribute('role', 'alert');
-            bodyEl.insertBefore(err, bodyEl.firstChild);
-          }
-          err.textContent = 'Network error. Please try again.';
-        });
+        .catch(function () { showNetworkError(ajaxBtn); });
       return;
     }
     // Settings forms submit natively so the server redirect (and its ok/err
@@ -2261,17 +2264,7 @@
           } else bodyEl.textContent = "Error";
         });
       })
-      .catch(function () {
-        if (btn) btn.disabled = false;
-        var err = bodyEl.querySelector('.modal-error');
-        if (!err) {
-          err = document.createElement('div');
-          err.className = 'modal-error';
-          err.setAttribute('role', 'alert');
-          bodyEl.insertBefore(err, bodyEl.firstChild);
-        }
-        err.textContent = 'Network error. Please try again.';
-      });
+      .catch(function () { showNetworkError(btn); });
   });
 
   // Long forms (daily reports) ask before a reload or tab close discards

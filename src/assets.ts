@@ -1,4 +1,4 @@
 /** Cache-busting version for static assets in public/. Bump this whenever
  * app.js or styles.css changes so browsers that already visited the site do
  * not keep serving the stale cached copy (e.g. the old auto-logout script). */
-export const ASSET_V = "20270101-18f268ff";
+export const ASSET_V = "20270101-d33d3e93";
