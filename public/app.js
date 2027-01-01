@@ -1634,6 +1634,7 @@
   var lastFocus = null;
   var pendingForm = null;
   var discardArmed = false;
+  var discardReturnFocus = null;
 
   // True when the user changed a field in the open dialog but has not saved:
   // the close paths then ask first, instead of losing the work silently.
@@ -1644,15 +1645,30 @@
     var form = bodyEl.querySelector('[data-position-form]');
     return !!(form && form.getAttribute('data-dirty') === '1');
   }
+  function closeDiscardConfirm() {
+    var box = bodyEl.querySelector('[data-discard-confirm]');
+    if (box) box.remove();
+    discardArmed = false;
+    var back = discardReturnFocus;
+    discardReturnFocus = null;
+    if (back && back.isConnected && back.focus) back.focus();
+  }
   function requestClose() {
     if (!formDirty()) { closeModal(); return; }
-    if (discardArmed) return;
+    // A second close request while the prompt is up cancels the prompt and
+    // leaves the form open for editing.
+    if (discardArmed || bodyEl.querySelector('[data-discard-confirm]')) {
+      closeDiscardConfirm();
+      return;
+    }
     discardArmed = true;
+    discardReturnFocus = document.activeElement;
     var text = modal.getAttribute('data-discard-text') || 'Unsaved changes will be lost.';
     var yes = modal.getAttribute('data-discard-yes') || 'Discard';
     var box = document.createElement('div');
     box.className = 'modal-confirm';
     box.setAttribute('data-discard-confirm', '1');
+    box.setAttribute('role', 'alert');
     var p = document.createElement('p');
     p.style.margin = '0 0 4px';
     p.textContent = text;
@@ -1696,6 +1712,7 @@
     bodyEl.innerHTML = "";
     pendingForm = null;
     discardArmed = false;
+    discardReturnFocus = null;
     document.body.style.overflow = "";
     if (lastFocus && lastFocus.focus) lastFocus.focus();
     lastFocus = null;
@@ -1733,12 +1750,7 @@
     var el = e.target;
     if (!el || !el.closest) return;
     if (el.closest("[data-discard-yes-btn]")) { closeModal(); return; }
-    if (el.closest("[data-discard-no]")) {
-      var box = el.closest('[data-discard-confirm]');
-      if (box) box.remove();
-      discardArmed = false;
-      return;
-    }
+    if (el.closest("[data-discard-no]")) { closeDiscardConfirm(); return; }
     if (el.closest("[data-close]")) requestClose();
   });
   // Priority steppers are rendered inside the modal body, so one delegated
@@ -2081,6 +2093,7 @@
   function setModalHtml(doc) {
     bodyEl.innerHTML = "";
     discardArmed = false;
+    discardReturnFocus = null;
     // A re-rendered form (validation error, or edit after add) starts at the
     // top so the error summary is not left scrolled out of view.
     bodyEl.scrollTop = 0;

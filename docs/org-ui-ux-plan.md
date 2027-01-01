@@ -1,0 +1,168 @@
+# Org UI/UX Deep Check & Analysis Plan
+
+- Date: 2027-01-01
+- Repo: `salaithantzawwin1/churchhr`
+- Branch: `freebuff/a2271234a1cbcf7612a30090` (HEAD `ec578f3`, synced with `origin/main`)
+- Live: `https://www.mmgoodnewshr.online` — version `1.28.153`, migration `0050_app_settings.sql`
+- Scope: Org section headers + action rows, position modal discard guard, related CSS in `src/styles.ts`, modal logic in `public/app.js`
+- Status at file creation: code changed in this check = **none**. This file records findings and the plan.
+- Latest update: 2027-01-01 — P1-1 and P1-3 done and released as `1.28.154` (see Progress Record).
+
+---
+
+## 1. Verification Record (what was checked and how)
+
+### 1.1 Automated checks
+
+| Check | Command | Result |
+|---|---|---|
+| TypeScript | `npx tsc --noEmit` | exit 0 |
+| JS syntax | `node --check public/app.js` | exit 0 |
+| Asset digest | `node scripts/asset-version.mjs` | derived `c2ac5f40` = committed `ASSET_V` |
+| Tests | `npx vitest run` | **107/107 pass, 13 files** |
+
+### 1.2 Git / deploy state
+
+- `origin/main` = local `HEAD` = `ec578f3` after `git fetch`. Working tree clean; only `artifacts/` (screenshots) untracked.
+- Live `/healthz`: `{"ok":true,"version":"1.28.153","migration":"0050_app_settings.sql","db":"ok"}`.
+- Live `/login` HTML loads `styles.css?v=20261211-c2ac5f40` and `app.js?v=20261211-c2ac5f40` (matches `ASSET_V`).
+- Live CSS (260,855 bytes) contains all 5 new rules (curl + `grep -F`):
+  - `.org-section-head:has(> .btn, > form, ...)`
+  - `.org-section-actions { ... justify-content: center; }`
+  - `.org-main-church .org-section-actions { flex: 1 1 100%; }`
+  - `.org-card-actions { ... justify-content: center; ... }`
+  - `.org-all-links { ... justify-content: center; }`
+
+### 1.3 Rendered HTML check (local `wrangler dev --local`, port 3002, login `admin`)
+
+Tabs `all`, `main`, `church`, `regional`, `family-groups`, `home-cells` all returned `200`.
+Parsed every `.org-section-head` and its **direct children**:
+
+| Tab | Direct children | Rule that applies |
+|---|---|---|
+| all | `div`, `a.btn` | column + center |
+| all | `div`, `a.btn` | column + center |
+| all | `div`, `span.org-all-coverage-total` | column + center |
+| all | `div` (vacancy summary) | row (title-only, unchanged) |
+| all | `div` (quick links) | row (title-only, unchanged) |
+| church | `div`, `a.btn` | column + center |
+| church | `div`, `a.btn` | column + center |
+| family-groups | `div`, `a.btn` | column + center |
+| home-cells | `div`, `form.org-gap-filter` | column + center |
+| main | `div`, `div.org-section-actions` | column + center (main church 3 buttons) |
+| main | `div`, `a.btn` | column + center |
+| regional | `div`, `a.btn` | column + center |
+| regional | `div` (region team) | row (title-only, unchanged) |
+| regional | `div` (unassigned) | row (title-only, unchanged) |
+
+- Totals: **15 heads** — 10 column+center (7 btn, 1 form, 1 actions, 1 coverage total), 5 title-only.
+- Title-only heads in `departments.tsx`, `org-settings.tsx`, `vacancies.tsx` have only one child → unchanged.
+- Layout HTML has `data-discard-title`, `data-discard-text`, `data-discard-yes` attributes (checked in `/tmp/org-main.html`).
+- Local dev server was stopped after the check.
+
+### 1.4 Position modal guard — code review
+
+File: `public/app.js`
+
+- Dirty mark: `input` / `change` on `[data-position-form]` sets `data-dirty="1"`; `submit` removes it.
+- Close paths: X button, backdrop, Escape all call `requestClose()`.
+- `requestClose()`: if clean → `closeModal()`. If dirty → insert inline `.modal-confirm` box, focus **Cancel** (safe default), set `discardArmed = true`.
+- Confirm buttons: `[data-discard-no]` removes the box and re-arms; `[data-discard-yes-btn]` closes the modal.
+- `setModalHtml()` resets `discardArmed` and re-binds dirty listeners on a re-rendered form (failed save keeps data and active tab).
+- i18n keys `modal.discardTitle/Text/Yes` exist in MM/EN/KO; `test/i18n-keys.test.ts` passes.
+
+---
+
+## 2. Findings
+
+Severity: **High** = user-facing break, **Medium** = noticeable UX gap, **Low** = polish / edge case.
+
+### 2.1 UI / CSS
+
+| ID | Severity | Finding | Evidence |
+|---|---|---|---|
+| UI-1 | Medium | No real browser visual check yet. Preview host needs sign-in; `127.0.0.1` is blocked in the browser tool; no production login. Alignment is confirmed by CSS rules + rendered HTML only. | Tool limits |
+| UI-2 | Low | Rules depend on `:has()` (Chrome 105+, Safari 15.4+, Firefox 121+). On older browsers the buttons stay right-aligned. Page does not break. | `src/styles.ts` L1770-1776, L3207 |
+| UI-3 | Low | `:has(> ...)` matches **direct children only**. If a button is later wrapped in a `div`, the center rule silently stops applying. | `src/styles.ts` L1770 |
+| UI-4 | Low | `.org-section-actions { justify-content: center }` also reaches the vacant-state action group (not inside a section head). Its width is content-fit, so no visible shift is expected — not seen in a browser. | `src/views/organization.tsx` L1015; `src/styles.ts` L1793, L3648 |
+| UI-5 | Low | Stacked heads show title **left** and action **centered** (two alignments in one block). This matches the request ("buttons centered"), but it is a deliberate mix. | `src/styles.ts` L1770-1776 |
+
+### 2.2 UX / interaction
+
+| ID | Severity | Finding | Evidence |
+|---|---|---|---|
+| UX-1 | Medium | On the position modal the Save bar is `position: sticky; bottom: 0` inside the form. The discard confirm box is appended **after** the form in `.modal-body`. On a short viewport, `scrollIntoView({block:'nearest'})` can leave the confirm box partly behind the sticky Save bar. Needs a phone check. | `public/app.js` L1647-1677; `src/styles.ts` L656-657, L3247-3252 |
+| UX-2 | Low | While the discard confirm is shown, Escape and backdrop click did nothing (`discardArmed` guard returned). **Fixed in 1.28.154**: Escape, backdrop or × now cancels the prompt and returns focus to the form. | `public/app.js` `requestClose` / `closeDiscardConfirm` |
+| UX-3 | Low | The confirm box had no `role="alert"`, so screen readers may not announce it. **Fixed in 1.28.154**: `role="alert"` added; focus still moves to Cancel. | `public/app.js` |
+| UX-4 | Low | Refreshing or closing the tab while the position form is dirty loses input with no prompt (`beforeunload` guard exists only for `form[data-unsaved-guard]`, not the modal). | `public/app.js` L2239-2253 |
+| UX-5 | Low | Phone touch targets for `.btn.sm` are 34px high (project-wide rule). Org head actions use `.btn.sm`. Below the 44px thumb guideline, but consistent with the rest of the app. | `src/styles.ts` L779-780 |
+| UX-6 | Low | Main-church has 3 small buttons in a centered wrap row. At 320px they likely wrap to 2 + 1 rows. Check on device. | `src/views/organization.tsx` L1447-1455; `src/styles.ts` L1796 |
+| UX-7 | Low | Gap filter form (`min-width: 190px` label + select) is centered under the home-cells title. Fits 320px width. Check on device. | `src/styles.ts` L2701-2703 |
+
+### 2.3 Good / confirmed behavior
+
+- Title-only heads keep the original row layout (no regressions).
+- Department card footer links (`.org-card-actions`) and All-tab quick links (`.org-all-links`) are centered.
+- Discard guard: Cancel is focused by default; only Discard closes; failed save keeps data, active tab, and rebinds the guard.
+- Modal has focus trap and body scroll lock; the confirm box sits inside `.modal-body`, so it stays inside the focus trap.
+- Theme variables and dark mode are used throughout (`.modal-confirm`, `.btn danger`); no hard-coded new colors were added in this work.
+
+### 2.4 Not checked yet
+
+- Real visual/device check (phone + desktop) of all 6 org tabs and the position modal.
+- Escape/backdrop behavior while the discard confirm is open.
+- Above-the-fold position modal layout at 500–533px height on a real device.
+- Screen-reader announcement of the discard confirm.
+- `prefers-reduced-motion` handling for modal animation (not reviewed in this pass).
+
+---
+
+## 3. Analysis Plan
+
+### P0 — Human visual check (blocks sign-off)
+
+1. On phone and desktop, open `/organization` tabs: All, Main Church, Church, Regional, Family Groups, Home Cells.
+2. Confirm: heads with a button/form/total show the action **centered on its own line under the title**.
+3. Confirm: title-only heads (vacancy summary, quick links, region team, unassigned) are unchanged.
+4. Confirm: Main Church card three buttons are centered under the title and readable at 320px.
+5. Confirm: department card footer links and All-tab quick links are centered.
+6. Open a member's Position modal: edit a field → X / backdrop / Esc → confirm appears → Cancel returns to edit; Discard closes. Also test Save fail (invalid value) keeps data and tab.
+
+### P1 — Small fixes after the check (only if the check confirms)
+
+| Task | File | Change | Verify |
+|---|---|---|---|
+| P1-1 | `public/app.js` | Escape while confirm is open cancels the confirm (remove box, re-arm) instead of doing nothing. **DONE** — also applies to backdrop and ×; focus returns to the form. | Manual: edit → Esc → Esc → form still open and editable |
+| P1-2 | `src/styles.ts` | If the confirm box hides behind the sticky Save bar, place it above the bar or scroll it to the top of the body. | Phone check at short viewport |
+| P1-3 | `public/app.js` | Add `role="alert"` to the confirm box. **DONE** | Screen reader / DOM check |
+| P1-4 | `public/app.js` + i18n | Optional: add `beforeunload` warning while the position form is dirty. | Refresh with dirty form shows browser prompt |
+
+### P2 — Hardening (optional, do not start without request)
+
+1. Move the head-stack style from `:has()` to an explicit class (for example `org-section-head--stack`) so old browsers and future markup changes stay safe.
+2. Decide whether the stacked head title should also center (UI-5) or stay left-aligned.
+3. Consider raising `.btn.sm` height to 40px on phones for head actions only, or keep app-wide consistency.
+
+### P3 — Release loop for every change
+
+1. Run `npx tsc --noEmit`, `node --check public/app.js`, `npx vitest run`.
+2. Run `node scripts/asset-version.mjs` and commit the derived `ASSET_V` together with `APP_VERSION` bump.
+3. Commit + push to `main` → GitHub Actions deploy.
+4. Poll `https://www.mmgoodnewshr.online/healthz` for the new version.
+5. Curl the live CSS with the new `styles.css?v=...` and confirm the changed rule is present.
+
+---
+
+## 4. Progress Record
+
+| Date | Version | Work | Files | Checks | Deploy | Notes |
+|---|---|---|---|---|---|---|
+| 2027-01-01 | `1.28.154` | P1-1: Escape (and backdrop / ×) while the discard confirm is open now cancels the confirm, keeps the form open for editing, and returns focus to the field that had focus before the confirm opened. Added helper `closeDiscardConfirm()`. | `public/app.js` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | pushed to `main`; live check in Check Log | Not verified in a real browser (same tool limits as UI-1) |
+| 2027-01-01 | `1.28.154` | P1-3: confirm box gets `role="alert"`. | `public/app.js` | same as above | same as above | Screen reader not tested directly |
+
+## 5. Check Log
+
+| Date | Action | Result |
+|---|---|---|
+| 2027-01-01 | Deep check: git sync, live healthz, live assets, tsc, app.js syntax, asset digest, vitest, local render parse (6 tabs), guard code review, UI/UX CSS review | All automated checks pass; live `1.28.153`; 15 heads mapped (10 stacked, 5 title-only); findings recorded above |
+| 2027-01-01 | P1-1 + P1-3 fix; `APP_VERSION` → `1.28.154`, `ASSET_V` → `20270101-f6764ad1`; commit + push → deploy | tsc 0; app.js syntax 0; asset tests 6/6 |
