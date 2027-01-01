@@ -6,7 +6,7 @@
 - Live: `https://www.mmgoodnewshr.online` — version `1.28.153`, migration `0050_app_settings.sql`
 - Scope: Org section headers + action rows, position modal discard guard, related CSS in `src/styles.ts`, modal logic in `public/app.js`
 - Status at file creation: code changed in this check = **none**. This file records findings and the plan.
-- Latest update: 2027-01-01 — P1-1 and P1-3 done and released as `1.28.154` (see Progress Record).
+- Latest update: 2027-01-01 — P1-1, P1-3 (`1.28.154`) and P1-2 (`1.28.155`) done on the branch; PR #1 waits for merge (see Progress Record).
 
 ---
 
@@ -133,7 +133,7 @@ Severity: **High** = user-facing break, **Medium** = noticeable UX gap, **Low** 
 | Task | File | Change | Verify |
 |---|---|---|---|
 | P1-1 | `public/app.js` | Escape while confirm is open cancels the confirm (remove box, re-arm) instead of doing nothing. **DONE** — also applies to backdrop and ×; focus returns to the form. | Manual: edit → Esc → Esc → form still open and editable |
-| P1-2 | `src/styles.ts` | If the confirm box hides behind the sticky Save bar, place it above the bar or scroll it to the top of the body. | Phone check at short viewport |
+| P1-2 | `public/app.js`, `src/styles.ts` | If the confirm box hides behind the sticky Save bar, place it above the bar or scroll it to the top of the body. **DONE** — the body scrolls to its end, which unsticks the Save bar and shows the box in full below it; the box gets 14px bottom padding. | Phone check at short viewport (not yet done in a real browser) |
 | P1-3 | `public/app.js` | Add `role="alert"` to the confirm box. **DONE** | Screen reader / DOM check |
 | P1-4 | `public/app.js` + i18n | Optional: add `beforeunload` warning while the position form is dirty. | Refresh with dirty form shows browser prompt |
 
@@ -159,6 +159,7 @@ Severity: **High** = user-facing break, **Medium** = noticeable UX gap, **Low** 
 |---|---|---|---|---|---|---|
 | 2027-01-01 | `1.28.154` | P1-1: Escape (and backdrop / ×) while the discard confirm is open now cancels the confirm, keeps the form open for editing, and returns focus to the field that had focus before the confirm opened. Added helper `closeDiscardConfirm()`. | `public/app.js` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit `c309ce8`; branch pushed; PR #1 opened to `main` — live deploy starts after the PR is merged | Not verified in a real browser (same tool limits as UI-1) |
 | 2027-01-01 | `1.28.154` | P1-3: confirm box gets `role="alert"`. | `public/app.js` | same as above | same as above | Screen reader not tested directly |
+| 2027-01-01 | `1.28.155` | P1-2: when the discard confirm opens, the modal body scrolls to its end so the prompt shows in full below the sticky Save bar; focus on Cancel no longer scrolls the body back. The prompt gets 14px bottom padding. | `public/app.js`, `src/styles.ts` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1; live deploy starts after the PR is merged | Not verified in a real browser at a short viewport |
 
 ## 5. Check Log
 
@@ -166,3 +167,4 @@ Severity: **High** = user-facing break, **Medium** = noticeable UX gap, **Low** 
 |---|---|---|
 | 2027-01-01 | Deep check: git sync, live healthz, live assets, tsc, app.js syntax, asset digest, vitest, local render parse (6 tabs), guard code review, UI/UX CSS review | All automated checks pass; live `1.28.153`; 15 heads mapped (10 stacked, 5 title-only); findings recorded above |
 | 2027-01-01 | P1-1 + P1-3 fix; `APP_VERSION` → `1.28.154`, `ASSET_V` → `20270101-f6764ad1`; commit `c309ce8`; branch `freebuff/a2271234a1cbcf7612a30090` pushed; PR #1 opened to `main` | tsc 0; app.js syntax 0; asset tests 6/6; PR #1 open, live still `1.28.153` until merge |
+| 2027-01-01 | P1-2 fix; `APP_VERSION` → `1.28.155`, `ASSET_V` → `20270101-ac7c7aca`; commit on the same branch, pushed to PR #1 | tsc 0; app.js syntax 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |

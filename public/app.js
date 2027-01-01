@@ -1690,8 +1690,11 @@
     box.appendChild(p);
     box.appendChild(actions);
     bodyEl.appendChild(box);
-    if (box.scrollIntoView) box.scrollIntoView({ block: 'nearest' });
-    no.focus();
+    // The position form's Save bar is sticky at the bottom of the scrolling
+    // body, so the prompt can land behind it. Scrolling the body to its end
+    // unsticks the bar and shows the prompt in full below the bar.
+    bodyEl.scrollTop = bodyEl.scrollHeight;
+    no.focus({ preventScroll: true });
   }
 
   function openModal(title, size) {

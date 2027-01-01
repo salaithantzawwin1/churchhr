@@ -2299,6 +2299,9 @@ table.list-tbl.ph-tbl { min-width: 0; }
 .cluster-modal-foot .modal-delete-blocked .btn { flex: 0 0 auto; }
 .cluster-modal-foot .modal-delete-blocked .modal-note { margin: 0; flex: 1 1 200px; min-width: 0; }
 .modal-confirm { margin-top: 4px; padding-top: 14px; border-top: 1px dashed var(--line); }
+/* A prompt appended after a form scrolls to the very end of the body; a little
+   bottom padding keeps its buttons off the card's bottom edge. */
+.modal-body > .modal-confirm { padding-bottom: 14px; }
 /* A remove prompt inserted under the holder row it belongs to: it spans the
    list row instead of splitting the holder grid into an extra column. */
 .region-holder-list .modal-confirm { grid-column: 1 / -1; margin-top: 0; padding-top: 10px; }
