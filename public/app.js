@@ -1645,6 +1645,14 @@
     var form = bodyEl.querySelector('[data-position-form]');
     return !!(form && form.getAttribute('data-dirty') === '1');
   }
+  // The position form lives inside the modal, not among the page forms the
+  // unsaved guards watch, so it gets its own reload / tab-close prompt while
+  // it has unsaved edits. The browser shows its own message text.
+  window.addEventListener('beforeunload', function (e) {
+    if (!formDirty()) return;
+    e.preventDefault();
+    e.returnValue = '';
+  });
   function closeDiscardConfirm() {
     var box = bodyEl.querySelector('[data-discard-confirm]');
     if (box) box.remove();

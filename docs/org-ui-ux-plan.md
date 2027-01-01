@@ -6,7 +6,7 @@
 - Live: `https://www.mmgoodnewshr.online` — version `1.28.153`, migration `0050_app_settings.sql`
 - Scope: Org section headers + action rows, position modal discard guard, related CSS in `src/styles.ts`, modal logic in `public/app.js`
 - Status at file creation: code changed in this check = **none**. This file records findings and the plan.
-- Latest update: 2027-01-01 — P1-1, P1-3 (`1.28.154`) and P1-2 (`1.28.155`) done on the branch; PR #1 waits for merge (see Progress Record).
+- Latest update: 2027-01-01 — P1-1, P1-3 (`1.28.154`), P1-2 (`1.28.155`) and P1-4 (`1.28.156`) done on the branch; PR #1 waits for merge (see Progress Record).
 
 ---
 
@@ -94,7 +94,7 @@ Severity: **High** = user-facing break, **Medium** = noticeable UX gap, **Low** 
 | UX-1 | Medium | On the position modal the Save bar is `position: sticky; bottom: 0` inside the form. The discard confirm box is appended **after** the form in `.modal-body`. On a short viewport, `scrollIntoView({block:'nearest'})` can leave the confirm box partly behind the sticky Save bar. Needs a phone check. | `public/app.js` L1647-1677; `src/styles.ts` L656-657, L3247-3252 |
 | UX-2 | Low | While the discard confirm is shown, Escape and backdrop click did nothing (`discardArmed` guard returned). **Fixed in 1.28.154**: Escape, backdrop or × now cancels the prompt and returns focus to the form. | `public/app.js` `requestClose` / `closeDiscardConfirm` |
 | UX-3 | Low | The confirm box had no `role="alert"`, so screen readers may not announce it. **Fixed in 1.28.154**: `role="alert"` added; focus still moves to Cancel. | `public/app.js` |
-| UX-4 | Low | Refreshing or closing the tab while the position form is dirty loses input with no prompt (`beforeunload` guard exists only for `form[data-unsaved-guard]`, not the modal). | `public/app.js` L2239-2253 |
+| UX-4 | Low | Refreshing or closing the tab while the position form is dirty loses input with no prompt (`beforeunload` guard exists only for `form[data-unsaved-guard]`, not the modal). **Fixed in 1.28.156**: a `beforeunload` listener warns while the position form is dirty. | `public/app.js` `formDirty` / `beforeunload` |
 | UX-5 | Low | Phone touch targets for `.btn.sm` are 34px high (project-wide rule). Org head actions use `.btn.sm`. Below the 44px thumb guideline, but consistent with the rest of the app. | `src/styles.ts` L779-780 |
 | UX-6 | Low | Main-church has 3 small buttons in a centered wrap row. At 320px they likely wrap to 2 + 1 rows. Check on device. | `src/views/organization.tsx` L1447-1455; `src/styles.ts` L1796 |
 | UX-7 | Low | Gap filter form (`min-width: 190px` label + select) is centered under the home-cells title. Fits 320px width. Check on device. | `src/styles.ts` L2701-2703 |
@@ -135,7 +135,7 @@ Severity: **High** = user-facing break, **Medium** = noticeable UX gap, **Low** 
 | P1-1 | `public/app.js` | Escape while confirm is open cancels the confirm (remove box, re-arm) instead of doing nothing. **DONE** — also applies to backdrop and ×; focus returns to the form. | Manual: edit → Esc → Esc → form still open and editable |
 | P1-2 | `public/app.js`, `src/styles.ts` | If the confirm box hides behind the sticky Save bar, place it above the bar or scroll it to the top of the body. **DONE** — the body scrolls to its end, which unsticks the Save bar and shows the box in full below it; the box gets 14px bottom padding. | Phone check at short viewport (not yet done in a real browser) |
 | P1-3 | `public/app.js` | Add `role="alert"` to the confirm box. **DONE** | Screen reader / DOM check |
-| P1-4 | `public/app.js` + i18n | Optional: add `beforeunload` warning while the position form is dirty. | Refresh with dirty form shows browser prompt |
+| P1-4 | `public/app.js` | Optional: add `beforeunload` warning while the position form is dirty. **DONE** — a `beforeunload` listener calls `formDirty()` and asks the browser to confirm. The browser supplies its own message text, so no new i18n key was needed. Submitting the form clears the dirty mark, so a save never prompts. | Refresh or close tab with dirty form shows browser prompt (not yet done in a real browser) |
 
 ### P2 — Hardening (optional, do not start without request)
 
@@ -159,6 +159,7 @@ Severity: **High** = user-facing break, **Medium** = noticeable UX gap, **Low** 
 |---|---|---|---|---|---|---|
 | 2027-01-01 | `1.28.154` | P1-1: Escape (and backdrop / ×) while the discard confirm is open now cancels the confirm, keeps the form open for editing, and returns focus to the field that had focus before the confirm opened. Added helper `closeDiscardConfirm()`. | `public/app.js` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit `c309ce8`; branch pushed; PR #1 opened to `main` — live deploy starts after the PR is merged | Not verified in a real browser (same tool limits as UI-1) |
 | 2027-01-01 | `1.28.154` | P1-3: confirm box gets `role="alert"`. | `public/app.js` | same as above | same as above | Screen reader not tested directly |
+| 2027-01-01 | `1.28.156` | P1-4: while the position form has unsaved edits, refreshing or closing the tab now triggers the browser's own leave-site prompt. Save (submit) or Discard clears the dirty mark, so neither prompts. | `public/app.js` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1; live deploy starts after the PR is merged | Not verified in a real browser |
 | 2027-01-01 | `1.28.155` | P1-2: when the discard confirm opens, the modal body scrolls to its end so the prompt shows in full below the sticky Save bar; focus on Cancel no longer scrolls the body back. The prompt gets 14px bottom padding. | `public/app.js`, `src/styles.ts` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1; live deploy starts after the PR is merged | Not verified in a real browser at a short viewport |
 
 ## 5. Check Log
@@ -168,3 +169,4 @@ Severity: **High** = user-facing break, **Medium** = noticeable UX gap, **Low** 
 | 2027-01-01 | Deep check: git sync, live healthz, live assets, tsc, app.js syntax, asset digest, vitest, local render parse (6 tabs), guard code review, UI/UX CSS review | All automated checks pass; live `1.28.153`; 15 heads mapped (10 stacked, 5 title-only); findings recorded above |
 | 2027-01-01 | P1-1 + P1-3 fix; `APP_VERSION` → `1.28.154`, `ASSET_V` → `20270101-f6764ad1`; commit `c309ce8`; branch `freebuff/a2271234a1cbcf7612a30090` pushed; PR #1 opened to `main` | tsc 0; app.js syntax 0; asset tests 6/6; PR #1 open, live still `1.28.153` until merge |
 | 2027-01-01 | P1-2 fix; `APP_VERSION` → `1.28.155`, `ASSET_V` → `20270101-ac7c7aca`; commit on the same branch, pushed to PR #1 | tsc 0; app.js syntax 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
+| 2027-01-01 | P1-4 fix; `APP_VERSION` → `1.28.156`, `ASSET_V` → `20270101-acee6005`; commit on the same branch, pushed to PR #1 | tsc 0; app.js syntax 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
