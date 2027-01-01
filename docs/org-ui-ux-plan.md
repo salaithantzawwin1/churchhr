@@ -6,7 +6,7 @@
 - Live: `https://www.mmgoodnewshr.online` — version `1.28.153`, migration `0050_app_settings.sql`
 - Scope: Org section headers + action rows, position modal discard guard, related CSS in `src/styles.ts`, modal logic in `public/app.js`
 - Status at file creation: code changed in this check = **none**. This file records findings and the plan.
-- Latest update: 2027-01-01 — P1-1, P1-3 (`1.28.154`), P1-2 (`1.28.155`), P1-4 (`1.28.156`), P2-1/P2-2 (`1.28.157`), P2-3 (`1.28.158`), review (`1.28.159`) and Next #2 (`1.28.160`), Next #3 (`1.28.161`) the delete-cancel dirty fix (`1.28.162`) the second review (`1.28.163`) and Next #4 (`1.28.164`) done on the branch; PR #1 waits for merge (see Progress Record).
+- Latest update: 2027-01-01 — P1-1, P1-3 (`1.28.154`), P1-2 (`1.28.155`), P1-4 (`1.28.156`), P2-1/P2-2 (`1.28.157`), P2-3 (`1.28.158`), review (`1.28.159`) and Next #2 (`1.28.160`), Next #3 (`1.28.161`) the delete-cancel dirty fix (`1.28.162`) the second review (`1.28.163`) Next #4 (`1.28.164`) and its review plus local/live checks (`1.28.165`) done on the branch; PR #1 waits for merge (see Progress Record).
 
 ---
 
@@ -159,6 +159,7 @@ Severity: **High** = user-facing break, **Medium** = noticeable UX gap, **Low** 
 |---|---|---|---|---|---|---|
 | 2027-01-01 | `1.28.154` | P1-1: Escape (and backdrop / ×) while the discard confirm is open now cancels the confirm, keeps the form open for editing, and returns focus to the field that had focus before the confirm opened. Added helper `closeDiscardConfirm()`. | `public/app.js` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit `c309ce8`; branch pushed; PR #1 opened to `main` — live deploy starts after the PR is merged | Not verified in a real browser (same tool limits as UI-1) |
 | 2027-01-01 | `1.28.154` | P1-3: confirm box gets `role="alert"`. | `public/app.js` | same as above | same as above | Screen reader not tested directly |
+| 2027-01-01 | `1.28.165` | Next #4 review: `has-position` is now set on the modal card only (`setModalHtml`); the body class, its two JS lines and the `.modal-body.has-position` selector are gone; CSS uses `.modal-card.has-position .modal-body`. Local render check (position modal, sheet modal, region-assign rows) and live check done — see section 6. | `public/app.js`, `src/styles.ts` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6; browser checks on the local dev server (see section 6) | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1; live deploy starts after the PR is merged | Live is still `1.28.153`; PR #1 open and clean |
 | 2027-01-01 | `1.28.164` | Next #4: `:has()` audit. 7 of 18 rules moved to classes or plain selectors: position sheet (`.modal-card.has-position`, `.modal-body.has-position` set in `setModalHtml`), bottom-sheet modal (`.modal.sheet` set in `openModal`), assign-dot radio hide (`.assign-row--dot` in `org-region-assign.tsx`), checked dot colour (`input:checked + .assign-dot`). 11 state or spacing rules stay (see the audit list in section 6). | `src/styles.ts`, `public/app.js`, `src/views/org-region-assign.tsx` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1; live deploy starts after the PR is merged | Not checked in a real old browser; sheet and position dialog not viewed in a browser |
 | 2027-01-01 | `1.28.163` | PR #1 second review: removed two redundant `discardReturnFocus = null` resets (closeModal and setModalHtml; closeDiscardConfirm already clears it and the next prompt overwrites it). Merged the wrapped-action rule in `styles.ts` into the `.org-section-actions` selector so the flex declarations exist once. No behavior change expected. | `public/app.js`, `src/styles.ts` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1; live deploy starts after the PR is merged | Not verified in a real browser |
 | 2027-01-01 | `1.28.162` | Edit-modal delete confirm: a `form[data-confirm]` submit is not a save, so the delegated submit handler now leaves its dirty mark alone. Cancelling the delete prompt keeps the edit form dirty and closing still asks. Confirming the delete clears the modal's dirty marks first, so the leave prompt does not ask a second time. | `public/app.js` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1; live deploy starts after the PR is merged | Not verified in a real browser |
@@ -183,6 +184,7 @@ Severity: **High** = user-facing break, **Medium** = noticeable UX gap, **Low** 
 | 2027-01-01 | P2-2 decision: stacked head title stays left-aligned; plan updated only | No code change; PR #1 still open, live still `1.28.153` |
 | 2027-01-01 | P2-3 fix; `APP_VERSION` → `1.28.158`, `ASSET_V` → `20270101-ebe0bd13`; commit on the same branch, pushed to PR #1 | tsc 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
 | 2027-01-01 | PR #1 review: dropped the duplicate `discardArmed` flag in `public/app.js`; `APP_VERSION` → `1.28.159`, `ASSET_V` → `20270101-07ce4bf0`; commit on the same branch, pushed to PR #1 | tsc 0; app.js syntax 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
+| 2027-01-01 | Next #4 review + local/live check; `APP_VERSION` → `1.28.165`, `ASSET_V` → `20270101-ffdd6851`; commit on the same branch, pushed to PR #1 | tsc 0; app.js syntax 0; asset tests 6/6; local browser: position modal `has-position`, sheet modal `sheet`, region assign `assign-row--dot` all pass; live still `1.28.153`, old assets, PR #1 open |
 | 2027-01-01 | Next #4 fix; `APP_VERSION` → `1.28.164`, `ASSET_V` → `20270101-680fe753`; commit on the same branch, pushed to PR #1 | tsc 0; app.js syntax 0; asset tests 6/6; 11 `:has()` rules remain; PR #1 still open, live still `1.28.153` |
 | 2027-01-01 | Second PR #1 review: dropped two redundant focus-variable resets in `public/app.js` and merged duplicate flex rules in `src/styles.ts`; `APP_VERSION` → `1.28.163`, `ASSET_V` → `20270101-d19d5f4c`; commit on the same branch, pushed to PR #1 | tsc 0; app.js syntax 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
 | 2027-01-01 | Delete-cancel dirty fix; `APP_VERSION` → `1.28.162`, `ASSET_V` → `20270101-09fe1929`; commit on the same branch, pushed to PR #1 | tsc 0; app.js syntax 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
@@ -210,7 +212,7 @@ Ordered by benefit; none of these is started unless the user asks.
 | Old rule | New form |
 |---|---|
 | `.modal-card:has(.position-form)` (3 rules: max-height, head padding, head title) | `.modal-card.has-position`; `setModalHtml` toggles the class from `.position-form` |
-| `.modal-body:has(> .position-form form > .actions:last-child)` | `.modal-body.has-position`; same toggle |
+| `.modal-body:has(> .position-form form > .actions:last-child)` | `.modal-card.has-position .modal-body` (one class on the card only; `1.28.165`) |
 | `.modal:has(.modal-card.sheet)` ×2 (phone bottom sheet, short desktop window) | `.modal.sheet`; `openModal` toggles the class with the card's `sheet` class |
 | `.assign-row:has(.assign-dot) input[type="radio"]` | `.assign-row--dot input[type="radio"]`; the class is on the label in `org-region-assign.tsx` |
 | `.assign-row:has(input:checked) .assign-dot` | `.assign-row input:checked + .assign-dot` (the dot follows the radio) |
@@ -223,3 +225,21 @@ Kept (11 rules) — these react to input state or only soften spacing; on browse
 - `.modal-body:has(form > .actions:last-child)` ×2 — only removes the bottom padding under a sticky Save bar.
 - `.container:has(.tbl-wrap)` ×2 — wider container on table pages; tables still scroll.
 - `.report-stats:not(:has(.stat:not(.is-empty)))` — print-only: hides an empty counter row.
+
+### Next #4 review and verification (2027-01-01, `1.28.165`)
+
+Review:
+- JS toggle and CSS selector now match one-to-one: `card.classList.toggle("has-position")` is the only toggle, and CSS uses `.modal-card.has-position` (3 rules) plus `.modal-card.has-position .modal-body { padding-bottom: 0; }`. Before this, `bodyEl` also had a `has-position` class that only one rule read; that class and its two JS lines are gone.
+- `modal.classList.toggle("sheet")` matches `.modal.sheet` (2 rules); `card.classList.toggle("sheet")` still matches `.modal-card.sheet` (unchanged).
+- `.assign-row--dot` is a static class in `org-region-assign.tsx`; no JS re-renders those rows.
+
+Local render check (`npx wrangler dev --port 3002 --local`, browser on the chat preview host, admin login):
+- Login note: the POST to `/login` through the preview host was refused by the app's origin check (403 "Bad request (origin)"); this is the local preview proxy, not the app. A session cookie from a local curl login was set in the browser for these checks only.
+- Position modal (`/members/4/position?modal=1`): fragment has `.position-form`. Open dialog: `modal` class `modal-card md has-position`, modal element class `modal` (no `sheet`), body class `modal-body`, body padding-bottom `0px`, card max-height `527px`, head padding `5px 20px`. Pass.
+- Sheet modal (`/organization/region-assign?...` opened from a `data-modal-size="sheet"` link): modal class `modal sheet`, card class `modal-card sheet`, body has no `has-position`. Pass. Opening the position modal afterwards shows the `sheet` class was removed.
+- Region assign rows: local DB had no pastors, so the list was empty at first. One test pastor was added to the local DB: rows render as `label.assign-row.assign-row--dot`; the radio is 1px wide with opacity 0 (hidden by the class rule); clicking the row turns the dot from `rgb(61,80,112)` to `rgb(125,178,255)` (`input:checked + .assign-dot`). The test row was deleted and the dev server stopped after.
+
+Live check (user's logged-in browser tab + curl, 2027-01-01):
+- `/healthz` = `1.28.153`; `/login` loads `app.js?v=20261211-c2ac5f40` and `styles.css?v=20261211-c2ac5f40` (old).
+- PR #1 is still open (`mergeable_state: clean`, not merged), so none of this branch is live yet.
+- Live `/organization?tab=regional` in the logged-in tab: 10 section heads, **0** with `org-section-head--stack`, 18 sheet links; live CSS still has the `:has()` rules and none of `org-section-head--stack`, `has-position`, `modal.sheet`, `assign-row--dot`; live JS has no `closeDiscardConfirm`, `markFormDirty` or `has-position`. Live still matches the pre-PR behaviour.

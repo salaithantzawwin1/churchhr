@@ -1730,7 +1730,6 @@
     card.classList.toggle("sheet", size === "sheet");
     modal.classList.toggle("sheet", size === "sheet");
     card.classList.remove("has-position");
-    bodyEl.classList.remove("has-position");
     modal.hidden = false;
     document.body.style.overflow = "hidden";
   }
@@ -2126,9 +2125,7 @@
     });
     // The compact position sheet is styled by this class instead of :has(),
     // so browsers without :has() keep the same dialog.
-    var hasPosition = !!bodyEl.querySelector(".position-form");
-    card.classList.toggle("has-position", hasPosition);
-    bodyEl.classList.toggle("has-position", hasPosition);
+    card.classList.toggle("has-position", !!bodyEl.querySelector(".position-form"));
     initRegionCascade(bodyEl);
     initCellStateScope(bodyEl);
     initMustChangeTip(bodyEl);
