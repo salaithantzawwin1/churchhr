@@ -147,7 +147,7 @@ export function ReportsListPage(props: Common & {
           {t("rep.title")}
           <span class="count-pill">{countLabel(t, "rep.count", total)}</span>
         </h1>
-        <div class="actions" style="margin:0">
+        <div class="page-head-actions">
           <a class="btn secondary" href={`/reports/export${linkQs(range.from, range.to)}`}>
             {t("rep.exportCsv")}
           </a>

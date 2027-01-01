@@ -373,7 +373,7 @@ export function HouseholdDetailPage(props: Common & {
             {` · ${mems.length} ${mems.length === 1 ? t("hh.memberCountOne") : t("hh.memberCount")}`}
           </p>
         </div>
-        <div class="actions hh-page-actions">
+        <div class="page-head-actions hh-page-actions">
           {perms.has("members.update") && (
             <a class="btn secondary js-edit-modal" href={`/admin/households/${family.id}/edit`} data-modal-title={t("hh.editTitle")}>{t("members.edit")}</a>
           )}

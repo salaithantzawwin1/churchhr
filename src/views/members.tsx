@@ -271,7 +271,7 @@ export function MembersListPage(props: ListProps) {
     <Layout title={t("members.title")} lang={lang} user={user} perms={perms} active="/members" flash={flash ?? null}>
       <div class="page-head">
         <h1>{t("members.title")}<span class="count-pill">{total}</span></h1>
-        <div class="actions" style="margin:0">
+        <div class="page-head-actions">
           <div class="col-chooser">
             <details>
               <summary class="btn secondary">{t("members.cols")}</summary>
@@ -1340,7 +1340,7 @@ export function MemberDetailPage(props: Common & {
           {m.name_english && m.name_myanmar && <span class="muted small" style="margin-left:8px;font-weight:400">{m.name_english}</span>}
           <span class="count-pill">{m.member_code}</span>
         </h1>
-        <div class="actions" style="margin:0">
+        <div class="page-head-actions">
           <a class="btn secondary" href="/members">{t("members.toList")}</a>
           {m.household_id ? (
             <a class="btn secondary" href={`/admin/households/${m.household_id}`}>{t("hh.viewHousehold")}</a>

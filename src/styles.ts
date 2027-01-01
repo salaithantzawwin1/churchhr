@@ -139,7 +139,7 @@ a { color: var(--link); }
   box-shadow: 0 14px 34px rgba(2, 8, 23, .25);
   /* Fallback cap for the wide layout without JS; app.js measures the real
      space below the trigger so the menu only scrolls when it must. */
-  max-height: calc(100dvh - 70px); overflow-y: auto; overscroll-behavior: contain;
+  max-height: calc(100vh - 70px); max-height: calc(100dvh - 70px); overflow-y: auto; overscroll-behavior: contain;
 }
 .topbar nav .nav-menu a { color: var(--ink); opacity: 1; padding: 8px 10px; border-radius: var(--radius-sm); font-size: 14px; line-height: 1.9; text-decoration: none; }
 .topbar nav .nav-menu a:hover { background: var(--chip-bg); color: var(--ink); }
@@ -633,7 +633,10 @@ th.bar-col { width: 42%; }
 .modal { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 22px; }
 .modal[hidden] { display: none; }
 .modal-backdrop { position: absolute; inset: 0; background: rgba(15,23,42,.55); }
-.modal-card { position: relative; background: var(--card); border-radius: var(--radius-lg); width: min(720px, 100%); max-height: min(88dvh, 940px); display: flex; flex-direction: column; box-shadow: 0 24px 70px rgba(2,8,23,.35); }
+/* max-height has a vh fallback first: tablets on older iPadOS / Chrome (< 108)
+   do not know dvh, and without a cap the dialog grows past the screen and its
+   body never becomes a scroller. */
+.modal-card { position: relative; background: var(--card); border-radius: var(--radius-lg); width: min(720px, 100%); max-height: min(88vh, 940px); max-height: min(88dvh, 940px); display: flex; flex-direction: column; box-shadow: 0 24px 70px rgba(2,8,23,.35); }
 .modal-card.sm { width: min(440px, 100%); }
 .modal-card.md { width: min(620px, 100%); }
 .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 15px 20px; border-bottom: 1px solid var(--line); }
@@ -745,8 +748,8 @@ th.bar-col { width: 42%; }
   .container { margin-top: 12px; padding: 0 10px; }
   .card { padding: 14px; border-radius: var(--radius-sm); }
   .page-head h1 { font-size: 18px; }
-  .page-head .actions { width: 100%; margin: 0; }
-  .page-head .actions .btn { flex: 1 1 auto; text-align: center; }
+  .page-head-actions { width: 100%; margin: 0; }
+  .page-head-actions .btn { flex: 1 1 auto; text-align: center; }
   .page-actions { width: 100%; }
   .page-actions .btn { flex: 1 1 auto; text-align: center; }
   .filters { gap: 8px; }
@@ -794,7 +797,7 @@ th.bar-col { width: 42%; }
   .modal { padding: 10px; align-items: center; }
   /* Content-sized sheets on phones: a short form no longer leaves a mostly
      empty full-height panel, and tall ones still scroll inside the viewport. */
-  .modal-card { width: 100%; height: auto; max-height: calc(100dvh - 20px); border-radius: var(--radius); }
+  .modal-card { width: 100%; height: auto; max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); border-radius: var(--radius); }
   .modal-head { position: sticky; top: 0; background: var(--card); z-index: 2; }
   /* Keep the sheet inside the viewport even when the underlying scrollbar removal
      relayouts the page (iOS Safari body-lock quirk). */
@@ -980,7 +983,7 @@ th.bar-col { width: 42%; }
   .filter-box > form.filters .actions { margin-top: 4px; }
   .who-link { max-width: 70px; }
   .topbar .who form .btn { white-space: nowrap; padding: 0 10px; }
-  .page-head .actions .primary-action { order: -1; }
+  .page-head-actions .primary-action { order: -1; }
   .dash-kpis { gap: 10px; }
   .kpi { padding: 13px 13px 12px; border-radius: var(--radius); }
   .kpi .k-num { font-size: 25px; }
@@ -1108,8 +1111,8 @@ td.empty-state .small { margin-top: 4px; }
 }
 /* Table options sit with the other list actions instead of floating under the
    filters. */
-.page-head .actions .col-chooser { margin: 0; }
-.page-head .actions .col-menu { left: auto; right: 0; }
+.page-head-actions .col-chooser { margin: 0; }
+.page-head-actions .col-menu { left: auto; right: 0; }
 /* Quick ranges are a secondary shortcut, so they stay a compact row of pills
    rather than competing with the primary actions above them. */
 .quick-ranges { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 12px; }
@@ -1708,7 +1711,7 @@ a.gap-tile:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px;
   .hh-view-toggle button { min-height: 36px; }
   .hh-grid.is-list .hh-card { padding: 12px; }
   .hh-grid.is-list .hh-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .page-head .actions.hh-page-actions { width: auto; }
+  .page-head-actions.hh-page-actions { width: auto; }
   .hh-page-actions .btn { flex: 0 0 auto; min-height: 34px; padding: 5px 14px; }
   .hh-member { flex-wrap: wrap; }
   .hh-member-actions { width: 100%; margin-left: 0; }
@@ -2303,6 +2306,8 @@ table.list-tbl.ph-tbl { min-width: 0; }
 .cluster-modal-foot .modal-delete-blocked .btn { flex: 0 0 auto; }
 .cluster-modal-foot .modal-delete-blocked .modal-note { margin: 0; flex: 1 1 200px; min-width: 0; }
 .modal-confirm { margin-top: 4px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.modal-confirm p { margin: 0 0 4px; }
+.modal-confirm .actions { margin-top: 14px; }
 /* The discard prompt is the first child of the body, above the form, so a
    long form and its sticky Save bar cannot hide it. */
 .modal-body > .modal-confirm {
@@ -2420,8 +2425,14 @@ table.list-tbl.ph-tbl { min-width: 0; }
 .role-list.is-list .role-card-actions { margin: 0; padding: 0; border: 0; flex: 0 0 auto; }
 /* Header actions read as one row: same height for every control, the view
    switch as one segmented pill, and the primary action left to stand out. */
-.page-head-actions { gap: 8px; }
+.page-head-actions { gap: 8px; align-items: center; }
 .page-head-actions .btn { min-height: 36px; padding: 7px 14px; font-size: 13.5px; }
+/* A Delete in the header is a quiet danger action: it matches the secondary
+   buttons beside it (same fill, neutral border) and turns red on hover. */
+.page-head-actions .btn.outline-danger {
+  background: var(--btn2-bg); color: var(--err-ink); border-color: var(--line-strong);
+}
+.page-head-actions .btn.outline-danger:hover { background: var(--err-bg); filter: none; }
 .page-head-actions .btn.js-add-modal:not(.secondary) { font-weight: 600; }
 .page-head-actions .hh-view-toggle { flex: none; padding: 2px; }
 .page-head-actions .hh-view-toggle button { min-height: 36px; padding: 4px 10px; }
@@ -2933,6 +2944,10 @@ a.hc-cell-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 1
 .position-subsection .form-grid { margin-top: 8px; }
 .page-head-actions { align-items: stretch; }
 .page-head-actions .btn { min-height: 34px; display: inline-flex; align-items: center; justify-content: center; }
+/* Phones: header action buttons keep the 40px touch height, like small buttons. */
+@media (max-width: 640px) {
+  .page-head-actions .btn { min-height: 40px; }
+}
 .org-page-head { align-items: flex-start; }
 .org-page-head .page-head-actions { flex: 1 1 100%; width: 100%; justify-content: flex-start; gap: 6px; flex-wrap: nowrap; }
 .org-page-head .page-head-actions .btn { padding: 6px 9px; font-size: 12.5px; }
@@ -3202,7 +3217,7 @@ a.hc-cell-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 1
    almost the full height, the title bar loses its air, and the identity strip,
    the hint and the tab bar tighten up. The role chips run on one line and
    scroll sideways instead of wrapping to three, which was the tallest part. */
-.modal-card.has-position { max-height: calc(100dvh - 8px); }
+.modal-card.has-position { max-height: calc(100vh - 8px); max-height: calc(100dvh - 8px); }
 .modal-card.has-position .modal-head { padding: 5px 20px; }
 .modal-card.has-position .modal-head h3 { font-size: 16px; }
 .position-form .position-hero { padding: 7px 12px; margin-bottom: 6px; gap: 8px; }
@@ -3694,7 +3709,7 @@ th { font-size: 13px; }
    left by the header, so the sticky action bar sits below the candidate list
    instead of covering it while the dialog is still short. */
 .modal-card.sheet {
-  width: min(520px, 100%); height: min(640px, calc(100dvh - 40px));
+  width: min(520px, 100%); height: min(640px, calc(100vh - 40px)); height: min(640px, calc(100dvh - 40px));
   /* The sticky footer paints to the card's edges, so without this the bottom
      corners come out square over the sheet's radius. */
   overflow: hidden;
@@ -3808,7 +3823,7 @@ th { font-size: 13px; }
   .modal.sheet { align-items: flex-end; padding: 0; }
   .modal-card.sheet {
     width: 100%; max-width: 100%; height: auto;
-    max-height: calc(100dvh - 10px); border-radius: 14px 14px 0 0;
+    max-height: calc(100vh - 10px); max-height: calc(100dvh - 10px); border-radius: 14px 14px 0 0;
   }
   .region-holder-row { flex-direction: column; align-items: stretch; }
   .region-holder-actions { width: 100%; margin-left: 0; }
@@ -3856,7 +3871,7 @@ th { font-size: 13px; }
    list; on a phone the sheet is bottom-anchored and sizes to its content. */
 @media (max-height: 640px) and (min-width: 481px) {
   .modal.sheet { padding: 8px; }
-  .modal-card.sheet { height: calc(100dvh - 16px); max-height: none; }
+  .modal-card.sheet { height: calc(100vh - 16px); height: calc(100dvh - 16px); max-height: none; }
 }
 
 /* Light theme: --muted is tuned for the white page and falls to 4.1-4.4:1 on
