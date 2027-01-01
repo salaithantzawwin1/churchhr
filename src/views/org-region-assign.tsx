@@ -145,7 +145,7 @@ export function RegionPastorModal(props: {
                 ? `${t("org.assignCurrentAt")} ${candidate.regionPosition}${candidate.regionName ? ` · ${candidate.regionName}` : ""}`
                 : "";
               return (
-                <label class="assign-row" data-name={`${candidate.name} ${candidate.churchName ?? ""}`}>
+                <label class="assign-row assign-row--dot" data-name={`${candidate.name} ${candidate.churchName ?? ""}`}>
                   <input type="radio" name="pastor_id" value={String(candidate.id)} />
                   <span class="assign-dot" aria-hidden="true"></span>
                   <span class="assign-text">

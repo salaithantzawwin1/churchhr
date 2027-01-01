@@ -3199,9 +3199,9 @@ a.hc-cell-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 1
    almost the full height, the title bar loses its air, and the identity strip,
    the hint and the tab bar tighten up. The role chips run on one line and
    scroll sideways instead of wrapping to three, which was the tallest part. */
-.modal-card:has(.position-form) { max-height: calc(100dvh - 8px); }
-.modal-card:has(.position-form) .modal-head { padding: 5px 20px; }
-.modal-card:has(.position-form) .modal-head h3 { font-size: 16px; }
+.modal-card.has-position { max-height: calc(100dvh - 8px); }
+.modal-card.has-position .modal-head { padding: 5px 20px; }
+.modal-card.has-position .modal-head h3 { font-size: 16px; }
 .position-form .position-hero { padding: 7px 12px; margin-bottom: 6px; gap: 8px; }
 .position-form .position-role-chips {
   flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 4px; gap: 4px;
@@ -3251,7 +3251,7 @@ a.hc-cell-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 1
    last item in the form's flow, so the body reserves no space under it at any
    width: the old phone overhang only lined the bar up while the body scrolled,
    and a sheet too short to scroll showed a strip of card colour beneath it. */
-.modal-body:has(> .position-form form > .actions:last-child) { padding-bottom: 0; }
+.modal-body.has-position { padding-bottom: 0; }
 /* The sheet's form is nested, so the rule that clears the form's own bottom
    margin under a sticky bar (it only matches a form that is a direct child of
    the body) missed it: the margin pushed the wrapper past the bar and left a
@@ -3782,7 +3782,7 @@ th { font-size: 13px; }
 /* Candidate rows: a status dot and the church badge carry the same reading as
    the current-team row. The radio stays in the DOM for selection and the
    keyboard; only its chrome is hidden. */
-.assign-row:has(.assign-dot) input[type="radio"] {
+.assign-row--dot input[type="radio"] {
   position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none;
 }
 .assign-badge {
@@ -3790,7 +3790,7 @@ th { font-size: 13px; }
   background: var(--chip-bg); color: var(--muted); font-size: 11px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.assign-row:has(input:checked) .assign-dot { background: var(--link); }
+.assign-row input:checked + .assign-dot { background: var(--link); }
 
 .assign-footer-priority { display: inline-flex; align-items: center; gap: 6px; }
 .assign-footer-priority .field-tip::after { left: 0; right: auto; }
@@ -3802,7 +3802,7 @@ th { font-size: 13px; }
 /* Phones: the team card stacks so the priority, Save and Delete share one full
    row, and the dialog becomes a bottom sheet. */
 @media (max-width: 480px) {
-  .modal:has(.modal-card.sheet) { align-items: flex-end; padding: 0; }
+  .modal.sheet { align-items: flex-end; padding: 0; }
   .modal-card.sheet {
     width: 100%; max-width: 100%; height: auto;
     max-height: calc(100dvh - 10px); border-radius: 14px 14px 0 0;
@@ -3852,7 +3852,7 @@ th { font-size: 13px; }
 /* The global 88dvh cap costs a short desktop window ~60px it needs for the
    list; on a phone the sheet is bottom-anchored and sizes to its content. */
 @media (max-height: 640px) and (min-width: 481px) {
-  .modal:has(.modal-card.sheet) { padding: 8px; }
+  .modal.sheet { padding: 8px; }
   .modal-card.sheet { height: calc(100dvh - 16px); max-height: none; }
 }
 

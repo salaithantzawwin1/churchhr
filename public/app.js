@@ -1728,6 +1728,9 @@
     // A sheet keeps its 520px column on desktop and sits on the bottom edge on
     // a phone; the other sizes stay centred everywhere.
     card.classList.toggle("sheet", size === "sheet");
+    modal.classList.toggle("sheet", size === "sheet");
+    card.classList.remove("has-position");
+    bodyEl.classList.remove("has-position");
     modal.hidden = false;
     document.body.style.overflow = "hidden";
   }
@@ -2121,6 +2124,11 @@
     Array.prototype.forEach.call(doc.body.children, function (n) {
       bodyEl.appendChild(document.importNode(n, true));
     });
+    // The compact position sheet is styled by this class instead of :has(),
+    // so browsers without :has() keep the same dialog.
+    var hasPosition = !!bodyEl.querySelector(".position-form");
+    card.classList.toggle("has-position", hasPosition);
+    bodyEl.classList.toggle("has-position", hasPosition);
     initRegionCascade(bodyEl);
     initCellStateScope(bodyEl);
     initMustChangeTip(bodyEl);
