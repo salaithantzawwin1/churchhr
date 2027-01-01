@@ -2421,9 +2421,23 @@ table.list-tbl.ph-tbl { min-width: 0; }
 .role-list.is-list .role-card-meta { margin: 0; }
 .role-list.is-list .role-card-actions { margin: 0; padding: 0; border: 0; flex: 0 0 auto; }
 /* Header actions read as one row: same height for every control, the view
-   switch as one segmented pill, and the primary action left to stand out. */
-.page-head-actions { gap: 8px; }
+   switch as one segmented pill, and the primary action left to stand out.
+   List and detail heads that use the plain .actions row (Members, Reports,
+   Department, Household) get the same compact size, so header buttons match
+   on every page; phones keep the taller base button for thumbs. */
+.page-head-actions, .page-head .actions { gap: 8px; align-items: center; }
 .page-head-actions .btn { min-height: 36px; padding: 7px 14px; font-size: 13.5px; }
+@media (min-width: 641px) {
+  .page-head .actions .btn { min-height: 36px; padding: 7px 14px; font-size: 13.5px; }
+}
+/* A Delete in the header is a quiet danger action: it matches the secondary
+   buttons beside it (same fill, neutral border) and turns red on hover. */
+.page-head .actions .btn.outline-danger, .page-head-actions .btn.outline-danger {
+  background: var(--btn2-bg); color: var(--err-ink); border-color: var(--line-strong);
+}
+.page-head .actions .btn.outline-danger:hover, .page-head-actions .btn.outline-danger:hover {
+  background: var(--err-bg); filter: none;
+}
 .page-head-actions .btn.js-add-modal:not(.secondary) { font-weight: 600; }
 .page-head-actions .hh-view-toggle { flex: none; padding: 2px; }
 .page-head-actions .hh-view-toggle button { min-height: 36px; padding: 4px 10px; }
