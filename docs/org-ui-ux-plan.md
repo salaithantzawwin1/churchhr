@@ -178,3 +178,17 @@ Severity: **High** = user-facing break, **Medium** = noticeable UX gap, **Low** 
 | 2027-01-01 | P2-2 decision: stacked head title stays left-aligned; plan updated only | No code change; PR #1 still open, live still `1.28.153` |
 | 2027-01-01 | P2-3 fix; `APP_VERSION` → `1.28.158`, `ASSET_V` → `20270101-ebe0bd13`; commit on the same branch, pushed to PR #1 | tsc 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
 | 2027-01-01 | PR #1 review: dropped the duplicate `discardArmed` flag in `public/app.js`; `APP_VERSION` → `1.28.159`, `ASSET_V` → `20270101-07ce4bf0`; commit on the same branch, pushed to PR #1 | tsc 0; app.js syntax 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
+| 2027-01-01 | Checked PR #1 and live before starting Next #1 | PR #1 open, `mergeable: true`, head matches branch tip `08a31e9`; live `/healthz` still `1.28.153`; no merge credential in this environment (no `gh`, no token) |
+
+## 6. Next UI/UX Priorities (after this pass)
+
+Ordered by benefit; none of these is started unless the user asks.
+
+| # | Priority | Why it matters | Effort | Status |
+|---|---|---|---|---|
+| 1 | **Merge PR #1 and do the device check** | Nothing in this pass is live yet; every fix is unseen in a real browser. Merge starts the deploy, then check 6 tabs + Position modal (Esc twice, Cancel, Discard, refresh prompt) on phone and desktop. | none (user merges), then a short manual check | In progress: PR #1 is open and mergeable; agent has no merge credential, so the user must merge it. After that: poll `/healthz` for `1.28.159`, check `/login` loads `app.js?v=20270101-07ce4bf0` and `styles.css?v=20270101-07ce4bf0`, check the live CSS/JS rules. |
+| 2 | Extend the unsaved-edit guard to other modal edit forms | The discard confirm and the `beforeunload` prompt cover only the Position form (`data-position-form`). Member, Household, Pastor and similar edit modals lose edits on close without a prompt. | medium: `public/app.js` plus a marker attribute on the forms | Not started |
+| 3 | Phone touch targets app-wide | P2-3 raised only org head actions to 40px. `.btn.sm` in table/list rows is still 34px. | low: one phone CSS rule, but touches many screens | Not started |
+| 4 | Audit `:has()` rules | 20 `:has(` rules in `src/styles.ts`. Some are cosmetic; some carry real behavior (for example `.modal-card:has(.position-form)`, `.check-chip:has(input:checked)`). Older browsers (below Chrome 105) drop them. | medium: review each rule, move load-bearing ones to classes | Not started |
+| 5 | Real-browser visual check | This whole pass was verified by CSS, HTML parsing and tests only (UI-1). A human look on phone and desktop will find what tests cannot. | low: manual | Not started |
+| 6 | Small polish | Short-viewport check of the Position modal (500–533px), `prefers-reduced-motion` on the modal animation, vacant-state `.org-section-actions` (UI-4). | low | Not started |
