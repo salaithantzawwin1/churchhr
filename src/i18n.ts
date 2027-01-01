@@ -485,7 +485,6 @@ export const MM: Dict = {
   "modal.loading": "ဖွင့်နေသည်…",
   "modal.confirmTitle": "ဖျက်ရန် အတည်ပြုချက်",
   "modal.confirmYes": "ဟုတ်ကဲ့၊ ဖျက်မည်",
-  "modal.discardTitle": "မသိမ်းရသေးတဲ့ ပြောင်းလဲမှုများ",
   "modal.discardText": "သိမ်းမထားတဲ့ ပြောင်းလဲမှုတွေ ရှိပါတယ်။ ပိတ်လိုက်ရင် ပျောက်သွားပါမည်။",
   "modal.discardYes": "ဟုတ်ကဲ့၊ ပျက်စီးပါစေ",
   // flash messages
@@ -1880,7 +1879,6 @@ export const EN: Dict = {
   "modal.loading": "Loading…",
   "modal.confirmTitle": "Confirm deletion",
   "modal.confirmYes": "Yes, delete",
-  "modal.discardTitle": "Unsaved changes",
   "modal.discardText": "You have unsaved changes. Closing will discard them.",
   "modal.discardYes": "Yes, discard",
   "flash.memberCreated": "New member created.",
