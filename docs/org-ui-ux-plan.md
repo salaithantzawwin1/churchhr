@@ -6,7 +6,7 @@
 - Live: `https://www.mmgoodnewshr.online` — version `1.28.153`, migration `0050_app_settings.sql`
 - Scope: Org section headers + action rows, position modal discard guard, related CSS in `src/styles.ts`, modal logic in `public/app.js`
 - Status at file creation: code changed in this check = **none**. This file records findings and the plan.
-- Latest update: 2027-01-01 — P1-1, P1-3 (`1.28.154`), P1-2 (`1.28.155`), P1-4 (`1.28.156`), P2-1/P2-2 (`1.28.157`) and P2-3 (`1.28.158`) done on the branch; PR #1 waits for merge (see Progress Record).
+- Latest update: 2027-01-01 — P1-1, P1-3 (`1.28.154`), P1-2 (`1.28.155`), P1-4 (`1.28.156`), P2-1/P2-2 (`1.28.157`), P2-3 (`1.28.158`), review (`1.28.159`) and Next #2 (`1.28.160`) done on the branch; PR #1 waits for merge (see Progress Record).
 
 ---
 
@@ -64,7 +64,7 @@ Parsed every `.org-section-head` and its **direct children**:
 
 File: `public/app.js`
 
-- Dirty mark: `input` / `change` on `[data-position-form]` sets `data-dirty="1"`; `submit` removes it.
+- Dirty mark (as of `1.28.160`): `input` / `change` on any form inside the modal body sets `data-dirty="1"` on that form (delegated on the body); `submit` removes it. Before `1.28.160` it was only `[data-position-form]`.
 - Close paths: X button, backdrop, Escape all call `requestClose()`.
 - `requestClose()`: if clean → `closeModal()`. If dirty → insert inline `.modal-confirm` box, focus **Cancel** (safe default), set `discardArmed = true`.
 - Confirm buttons: `[data-discard-no]` removes the box and re-arms; `[data-discard-yes-btn]` closes the modal.
@@ -159,6 +159,7 @@ Severity: **High** = user-facing break, **Medium** = noticeable UX gap, **Low** 
 |---|---|---|---|---|---|---|
 | 2027-01-01 | `1.28.154` | P1-1: Escape (and backdrop / ×) while the discard confirm is open now cancels the confirm, keeps the form open for editing, and returns focus to the field that had focus before the confirm opened. Added helper `closeDiscardConfirm()`. | `public/app.js` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit `c309ce8`; branch pushed; PR #1 opened to `main` — live deploy starts after the PR is merged | Not verified in a real browser (same tool limits as UI-1) |
 | 2027-01-01 | `1.28.154` | P1-3: confirm box gets `role="alert"`. | `public/app.js` | same as above | same as above | Screen reader not tested directly |
+| 2027-01-01 | `1.28.160` | Next #2: the discard confirm and the `beforeunload` prompt now cover every form in a modal dialog, not only the Position form. One delegated `input` / `change` listener on the modal body marks the form dirty; a delegated `submit` clears the mark. The removed per-form binding (and `data-dirty-bound`) is gone; the unused `data-position-form` attribute is removed. | `public/app.js`, `src/views/members.tsx` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1; live deploy starts after the PR is merged | Not verified in a real browser; edit modal prompts not clicked through |
 | 2027-01-01 | `1.28.159` | PR #1 review: removed the `discardArmed` flag. The discard prompt in the body is the only "armed" mark, so the flag and its four resets were duplicate state. No behavior change expected: the prompt is added only on a close request with a dirty form, and removed by Cancel, Discard, close or re-render. | `public/app.js` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1; live deploy starts after the PR is merged | Behavior not re-tested in a browser |
 | 2027-01-01 | `1.28.158` | P2-3: on phones (≤640px) the org section head action buttons (`.btn.sm`) now have a 40px minimum height, equal to the normal phone button; other small buttons stay 34px. | `src/styles.ts` | `tsc` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1; live deploy starts after the PR is merged | Not verified on a real phone |
 | 2027-01-01 | (no code change; on the `1.28.157` branch) | P2-2: decided the stacked head title stays left-aligned. The centered action row under it stays as requested. Reason: the hint line is a full sentence, other headings in the app are left-aligned, and only the buttons were asked to center. | `docs/org-ui-ux-plan.md` | no code change, no checks needed | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1 | Decision only; not reviewed in a real browser |
@@ -178,6 +179,7 @@ Severity: **High** = user-facing break, **Medium** = noticeable UX gap, **Low** 
 | 2027-01-01 | P2-2 decision: stacked head title stays left-aligned; plan updated only | No code change; PR #1 still open, live still `1.28.153` |
 | 2027-01-01 | P2-3 fix; `APP_VERSION` → `1.28.158`, `ASSET_V` → `20270101-ebe0bd13`; commit on the same branch, pushed to PR #1 | tsc 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
 | 2027-01-01 | PR #1 review: dropped the duplicate `discardArmed` flag in `public/app.js`; `APP_VERSION` → `1.28.159`, `ASSET_V` → `20270101-07ce4bf0`; commit on the same branch, pushed to PR #1 | tsc 0; app.js syntax 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
+| 2027-01-01 | Next #2 fix; `APP_VERSION` → `1.28.160`, `ASSET_V` → `20270101-b99f2efe`; commit on the same branch, pushed to PR #1 | tsc 0; app.js syntax 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
 | 2027-01-01 | Checked PR #1 and live before starting Next #1 | PR #1 open, `mergeable: true`, head matches branch tip `08a31e9`; live `/healthz` still `1.28.153`; no merge credential in this environment (no `gh`, no token) |
 
 ## 6. Next UI/UX Priorities (after this pass)
@@ -187,7 +189,7 @@ Ordered by benefit; none of these is started unless the user asks.
 | # | Priority | Why it matters | Effort | Status |
 |---|---|---|---|---|
 | 1 | **Merge PR #1 and do the device check** | Nothing in this pass is live yet; every fix is unseen in a real browser. Merge starts the deploy, then check 6 tabs + Position modal (Esc twice, Cancel, Discard, refresh prompt) on phone and desktop. | none (user merges), then a short manual check | In progress: PR #1 is open and mergeable; agent has no merge credential, so the user must merge it. After that: poll `/healthz` for `1.28.159`, check `/login` loads `app.js?v=20270101-07ce4bf0` and `styles.css?v=20270101-07ce4bf0`, check the live CSS/JS rules. |
-| 2 | Extend the unsaved-edit guard to other modal edit forms | The discard confirm and the `beforeunload` prompt cover only the Position form (`data-position-form`). Member, Household, Pastor and similar edit modals lose edits on close without a prompt. | medium: `public/app.js` plus a marker attribute on the forms | Not started |
+| 2 | Extend the unsaved-edit guard to other modal edit forms | The discard confirm and the `beforeunload` prompt cover only the Position form (`data-position-form`). Member, Household, Pastor and similar edit modals lose edits on close without a prompt. | medium: `public/app.js` plus a marker attribute on the forms | **DONE in `1.28.160`**: the dirty mark is delegated on the modal body, so every form in a dialog is covered (position, member, household, pastor, department, cluster, user, role ...). The `data-position-form` marker is no longer read and was removed from `members.tsx`. Not verified in a real browser. |
 | 3 | Phone touch targets app-wide | P2-3 raised only org head actions to 40px. `.btn.sm` in table/list rows is still 34px. | low: one phone CSS rule, but touches many screens | Not started |
 | 4 | Audit `:has()` rules | 20 `:has(` rules in `src/styles.ts`. Some are cosmetic; some carry real behavior (for example `.modal-card:has(.position-form)`, `.check-chip:has(input:checked)`). Older browsers (below Chrome 105) drop them. | medium: review each rule, move load-bearing ones to classes | Not started |
 | 5 | Real-browser visual check | This whole pass was verified by CSS, HTML parsing and tests only (UI-1). A human look on phone and desktop will find what tests cannot. | low: manual | Not started |

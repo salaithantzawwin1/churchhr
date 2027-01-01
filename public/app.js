@@ -1635,18 +1635,30 @@
   var pendingForm = null;
   var discardReturnFocus = null;
 
-  // True when the user changed a field in the open dialog but has not saved:
-  // the close paths then ask first, instead of losing the work silently.
-  // Submit (save, plain or ajax) clears the flag, so a successful save still
+  // True when the user changed a field in an open dialog form but has not
+  // saved: the close paths then ask first, instead of losing the work silently.
+  // Every form in the modal counts (position, member, household, pastor ...).
+  // Submit (save, plain or ajax) clears the mark, so a successful save still
   // closes without a prompt and a failed save that re-renders with an error
   // stays editable.
   function formDirty() {
-    var form = bodyEl.querySelector('[data-position-form]');
-    return !!(form && form.getAttribute('data-dirty') === '1');
+    return !!bodyEl.querySelector('form[data-dirty="1"]');
   }
-  // The position form lives inside the modal, not among the page forms the
-  // unsaved guards watch, so it gets its own reload / tab-close prompt while
-  // it has unsaved edits. The browser shows its own message text.
+  // Any edit in a modal form marks it dirty. Delegated on the body, so every
+  // form a dialog shows is covered with no per-form binding.
+  function markFormDirty(e) {
+    var form = e.target && e.target.form;
+    if (form && form.tagName === 'FORM') form.setAttribute('data-dirty', '1');
+  }
+  bodyEl.addEventListener('input', markFormDirty);
+  bodyEl.addEventListener('change', markFormDirty);
+  bodyEl.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (form && form.tagName === 'FORM') form.removeAttribute('data-dirty');
+  });
+  // Modal forms live inside the dialog, not among the page forms the unsaved
+  // guards watch, so they get their own reload / tab-close prompt while they
+  // have unsaved edits. The browser shows its own message text.
   window.addEventListener('beforeunload', function (e) {
     if (!formDirty()) return;
     e.preventDefault();
@@ -1696,9 +1708,9 @@
     box.appendChild(p);
     box.appendChild(actions);
     bodyEl.appendChild(box);
-    // The position form's Save bar is sticky at the bottom of the scrolling
-    // body, so the prompt can land behind it. Scrolling the body to its end
-    // unsticks the bar and shows the prompt in full below the bar.
+    // A form's Save bar can be sticky at the bottom of the scrolling body, so
+    // the prompt can land behind it. Scrolling the body to its end unsticks
+    // the bar and shows the prompt in full below the bar.
     bodyEl.scrollTop = bodyEl.scrollHeight;
     no.focus({ preventScroll: true });
   }
@@ -2120,17 +2132,6 @@
     initChurchPosition(bodyEl);
     initTabs(bodyEl);
     initRoleChips(bodyEl);
-    // Position dialog: any edit marks the form dirty (checking against the
-    // loaded values would mistake a cascade-cleared select for work), and a
-    // submit clears it so a save that lands still closes without asking.
-    var posForm = bodyEl.querySelector('[data-position-form]');
-    if (posForm && !posForm.getAttribute('data-dirty-bound')) {
-      posForm.setAttribute('data-dirty-bound', '1');
-      var markDirty = function () { posForm.setAttribute('data-dirty', '1'); };
-      posForm.addEventListener('input', markDirty);
-      posForm.addEventListener('change', markDirty);
-      posForm.addEventListener('submit', function () { posForm.removeAttribute('data-dirty'); });
-    }
     initPhotoInputs(bodyEl);
     initStrengthMeters(bodyEl);
   }
