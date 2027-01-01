@@ -1633,7 +1633,6 @@
   var bodyEl = document.getElementById("app-modal-body");
   var lastFocus = null;
   var pendingForm = null;
-  var discardArmed = false;
   var discardReturnFocus = null;
 
   // True when the user changed a field in the open dialog but has not saved:
@@ -1656,7 +1655,6 @@
   function closeDiscardConfirm() {
     var box = bodyEl.querySelector('[data-discard-confirm]');
     if (box) box.remove();
-    discardArmed = false;
     var back = discardReturnFocus;
     discardReturnFocus = null;
     if (back && back.isConnected && back.focus) back.focus();
@@ -1664,12 +1662,12 @@
   function requestClose() {
     if (!formDirty()) { closeModal(); return; }
     // A second close request while the prompt is up cancels the prompt and
-    // leaves the form open for editing.
-    if (discardArmed || bodyEl.querySelector('[data-discard-confirm]')) {
+    // leaves the form open for editing. The prompt in the body is the armed
+    // mark, so no separate flag is needed.
+    if (bodyEl.querySelector('[data-discard-confirm]')) {
       closeDiscardConfirm();
       return;
     }
-    discardArmed = true;
     discardReturnFocus = document.activeElement;
     var text = modal.getAttribute('data-discard-text') || 'Unsaved changes will be lost.';
     var yes = modal.getAttribute('data-discard-yes') || 'Discard';
@@ -1722,7 +1720,6 @@
     modal.hidden = true;
     bodyEl.innerHTML = "";
     pendingForm = null;
-    discardArmed = false;
     discardReturnFocus = null;
     document.body.style.overflow = "";
     if (lastFocus && lastFocus.focus) lastFocus.focus();
@@ -2103,7 +2100,6 @@
 
   function setModalHtml(doc) {
     bodyEl.innerHTML = "";
-    discardArmed = false;
     discardReturnFocus = null;
     // A re-rendered form (validation error, or edit after add) starts at the
     // top so the error summary is not left scrolled out of view.

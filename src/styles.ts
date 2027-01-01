@@ -1769,10 +1769,10 @@ a.gap-tile:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px;
   gap: 12px; flex-wrap: wrap; margin-bottom: 14px;
 }
 /* Section heads whose second item is a button, a filter form, an action row
-   or a total carry the class org-section-head--stack from the markup: the title stays
-   on its own line and the action row centers under it, instead of hugging the
-   right edge. An explicit class works in browsers without :has() and keeps
-   working when the markup changes. Title-only heads are unchanged. */
+   or a total carry the class org-section-head--stack from the markup: the
+   title stays on its own line and the action row centers under it, instead of
+   hugging the right edge. An explicit class works in browsers without :has()
+   and keeps working when the markup changes. Title-only heads are unchanged. */
 .org-section-head--stack {
   flex-direction: column; align-items: stretch;
 }
