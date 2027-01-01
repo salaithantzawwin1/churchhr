@@ -778,6 +778,10 @@ th.bar-col { width: 42%; }
   .form-grid { grid-template-columns: 1fr; gap: 12px; }
   .btn { min-height: 40px; }
   .btn.sm { min-height: 34px; }
+  /* Org section head actions stand alone, centered under the title, so on a
+     phone they take the normal 40px button height for thumbs; small buttons in
+     rows and toolbars stay 34px. */
+  .org-section-head .btn.sm { min-height: 40px; }
   .actions { gap: 8px; }
   /* Modal forms on a phone: a tighter rhythm keeps a four-field option sheet
      (label, state, township, church) plus its action bar in one view instead of

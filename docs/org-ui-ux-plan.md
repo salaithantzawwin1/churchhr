@@ -6,7 +6,7 @@
 - Live: `https://www.mmgoodnewshr.online` — version `1.28.153`, migration `0050_app_settings.sql`
 - Scope: Org section headers + action rows, position modal discard guard, related CSS in `src/styles.ts`, modal logic in `public/app.js`
 - Status at file creation: code changed in this check = **none**. This file records findings and the plan.
-- Latest update: 2027-01-01 — P1-1, P1-3 (`1.28.154`), P1-2 (`1.28.155`), P1-4 (`1.28.156`) and P2-1 (`1.28.157`) done on the branch; PR #1 waits for merge (see Progress Record).
+- Latest update: 2027-01-01 — P1-1, P1-3 (`1.28.154`), P1-2 (`1.28.155`), P1-4 (`1.28.156`), P2-1/P2-2 (`1.28.157`) and P2-3 (`1.28.158`) done on the branch; PR #1 waits for merge (see Progress Record).
 
 ---
 
@@ -95,7 +95,7 @@ Severity: **High** = user-facing break, **Medium** = noticeable UX gap, **Low** 
 | UX-2 | Low | While the discard confirm is shown, Escape and backdrop click did nothing (`discardArmed` guard returned). **Fixed in 1.28.154**: Escape, backdrop or × now cancels the prompt and returns focus to the form. | `public/app.js` `requestClose` / `closeDiscardConfirm` |
 | UX-3 | Low | The confirm box had no `role="alert"`, so screen readers may not announce it. **Fixed in 1.28.154**: `role="alert"` added; focus still moves to Cancel. | `public/app.js` |
 | UX-4 | Low | Refreshing or closing the tab while the position form is dirty loses input with no prompt (`beforeunload` guard exists only for `form[data-unsaved-guard]`, not the modal). **Fixed in 1.28.156**: a `beforeunload` listener warns while the position form is dirty. | `public/app.js` `formDirty` / `beforeunload` |
-| UX-5 | Low | Phone touch targets for `.btn.sm` are 34px high (project-wide rule). Org head actions use `.btn.sm`. Below the 44px thumb guideline, but consistent with the rest of the app. | `src/styles.ts` L779-780 |
+| UX-5 | Low | Phone touch targets for `.btn.sm` are 34px high (project-wide rule). Org head actions use `.btn.sm`. Below the 44px thumb guideline, but consistent with the rest of the app. **Partly fixed in 1.28.158**: on phones (≤640px) `.org-section-head .btn.sm` is now 40px, the same as a normal phone button. Row and toolbar small buttons stay 34px. | `src/styles.ts` phone block |
 | UX-6 | Low | Main-church has 3 small buttons in a centered wrap row. At 320px they likely wrap to 2 + 1 rows. Check on device. | `src/views/organization.tsx` L1447-1455; `src/styles.ts` L1796 |
 | UX-7 | Low | Gap filter form (`min-width: 190px` label + select) is centered under the home-cells title. Fits 320px width. Check on device. | `src/styles.ts` L2701-2703 |
 
@@ -141,7 +141,7 @@ Severity: **High** = user-facing break, **Medium** = noticeable UX gap, **Low** 
 
 1. Move the head-stack style from `:has()` to an explicit class (`org-section-head--stack`) so old browsers and future markup changes stay safe. **DONE in 1.28.157** — 9 heads in `organization.tsx` carry the class (departments, all-tab main church, regional oversight, coverage, church leadership, main church card, regional, family groups, home cells). The 4 title-only heads and the 3 heads in other views stay unchanged. A later `div` child in a stacked head centers its contents.
 2. Decide whether the stacked head title should also center (UI-5) or stay left-aligned. **DONE — decided to keep the title left-aligned** (see UI-5). No CSS change.
-3. Consider raising `.btn.sm` height to 40px on phones for head actions only, or keep app-wide consistency.
+3. Consider raising `.btn.sm` height to 40px on phones for head actions only, or keep app-wide consistency. **DONE in 1.28.158** — head actions only: on phones (≤640px) `.org-section-head .btn.sm { min-height: 40px; }` matches the normal 40px phone `.btn`. Row and toolbar `.btn.sm` stay 34px so tables and lists stay compact. Full 44px was not chosen because it would leave the 40px normal buttons smaller than the small ones.
 
 ### P3 — Release loop for every change
 
@@ -159,6 +159,7 @@ Severity: **High** = user-facing break, **Medium** = noticeable UX gap, **Low** 
 |---|---|---|---|---|---|---|
 | 2027-01-01 | `1.28.154` | P1-1: Escape (and backdrop / ×) while the discard confirm is open now cancels the confirm, keeps the form open for editing, and returns focus to the field that had focus before the confirm opened. Added helper `closeDiscardConfirm()`. | `public/app.js` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit `c309ce8`; branch pushed; PR #1 opened to `main` — live deploy starts after the PR is merged | Not verified in a real browser (same tool limits as UI-1) |
 | 2027-01-01 | `1.28.154` | P1-3: confirm box gets `role="alert"`. | `public/app.js` | same as above | same as above | Screen reader not tested directly |
+| 2027-01-01 | `1.28.158` | P2-3: on phones (≤640px) the org section head action buttons (`.btn.sm`) now have a 40px minimum height, equal to the normal phone button; other small buttons stay 34px. | `src/styles.ts` | `tsc` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1; live deploy starts after the PR is merged | Not verified on a real phone |
 | 2027-01-01 | (no code change; on the `1.28.157` branch) | P2-2: decided the stacked head title stays left-aligned. The centered action row under it stays as requested. Reason: the hint line is a full sentence, other headings in the app are left-aligned, and only the buttons were asked to center. | `docs/org-ui-ux-plan.md` | no code change, no checks needed | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1 | Decision only; not reviewed in a real browser |
 | 2027-01-01 | `1.28.157` | P2-1: stacked org section heads now use the explicit class `org-section-head--stack` instead of `:has()`. CSS rules moved to the class; a later `div` child (a wrapped action) centers too. | `src/styles.ts`, `src/views/organization.tsx` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1; live deploy starts after the PR is merged | Not verified in a real browser or on an old browser; HTML not re-rendered locally this pass |
 | 2027-01-01 | `1.28.156` | P1-4: while the position form has unsaved edits, refreshing or closing the tab now triggers the browser's own leave-site prompt. Save (submit) or Discard clears the dirty mark, so neither prompts. | `public/app.js` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1; live deploy starts after the PR is merged | Not verified in a real browser |
@@ -174,3 +175,4 @@ Severity: **High** = user-facing break, **Medium** = noticeable UX gap, **Low** 
 | 2027-01-01 | P1-4 fix; `APP_VERSION` → `1.28.156`, `ASSET_V` → `20270101-acee6005`; commit on the same branch, pushed to PR #1 | tsc 0; app.js syntax 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
 | 2027-01-01 | P2-1 fix; `APP_VERSION` → `1.28.157`, `ASSET_V` → `20270101-56704890`; commit on the same branch, pushed to PR #1 | tsc 0; app.js syntax 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
 | 2027-01-01 | P2-2 decision: stacked head title stays left-aligned; plan updated only | No code change; PR #1 still open, live still `1.28.153` |
+| 2027-01-01 | P2-3 fix; `APP_VERSION` → `1.28.158`, `ASSET_V` → `20270101-ebe0bd13`; commit on the same branch, pushed to PR #1 | tsc 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
