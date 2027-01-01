@@ -1650,6 +1650,13 @@
     var form = e.target && e.target.form;
     if (form && form.tagName === 'FORM') form.setAttribute('data-dirty', '1');
   }
+  // A failed save that re-renders the form with an error keeps what the user
+  // typed, so the fresh form counts as unsaved too: closing still asks.
+  function markFormsDirty() {
+    Array.prototype.forEach.call(bodyEl.querySelectorAll('form'), function (form) {
+      form.setAttribute('data-dirty', '1');
+    });
+  }
   bodyEl.addEventListener('input', markFormDirty);
   bodyEl.addEventListener('change', markFormDirty);
   bodyEl.addEventListener('submit', function (e) {
@@ -2204,6 +2211,7 @@
               return;
             }
             setModalHtml(doc);
+            markFormsDirty();
             var alertEl = bodyEl.querySelector(".modal-error");
             var first = bodyEl.querySelector("input:not([type=hidden]), select, textarea");
             if (alertEl) { alertEl.setAttribute("tabindex", "-1"); alertEl.focus(); }
@@ -2237,6 +2245,7 @@
           var doc = new DOMParser().parseFromString(html, "text/html");
           if (doc.querySelector("form")) {
             setModalHtml(doc);
+            markFormsDirty();
             var first = bodyEl.querySelector("input:not([type=hidden]), select, textarea");
             if (first) first.focus();
           } else bodyEl.textContent = "Error";
