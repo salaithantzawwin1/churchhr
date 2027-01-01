@@ -139,7 +139,7 @@ a { color: var(--link); }
   box-shadow: 0 14px 34px rgba(2, 8, 23, .25);
   /* Fallback cap for the wide layout without JS; app.js measures the real
      space below the trigger so the menu only scrolls when it must. */
-  max-height: calc(100dvh - 70px); overflow-y: auto; overscroll-behavior: contain;
+  max-height: calc(100vh - 70px); max-height: calc(100dvh - 70px); overflow-y: auto; overscroll-behavior: contain;
 }
 .topbar nav .nav-menu a { color: var(--ink); opacity: 1; padding: 8px 10px; border-radius: var(--radius-sm); font-size: 14px; line-height: 1.9; text-decoration: none; }
 .topbar nav .nav-menu a:hover { background: var(--chip-bg); color: var(--ink); }
@@ -633,7 +633,10 @@ th.bar-col { width: 42%; }
 .modal { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 22px; }
 .modal[hidden] { display: none; }
 .modal-backdrop { position: absolute; inset: 0; background: rgba(15,23,42,.55); }
-.modal-card { position: relative; background: var(--card); border-radius: var(--radius-lg); width: min(720px, 100%); max-height: min(88dvh, 940px); display: flex; flex-direction: column; box-shadow: 0 24px 70px rgba(2,8,23,.35); }
+/* max-height has a vh fallback first: tablets on older iPadOS / Chrome (< 108)
+   do not know dvh, and without a cap the dialog grows past the screen and its
+   body never becomes a scroller. */
+.modal-card { position: relative; background: var(--card); border-radius: var(--radius-lg); width: min(720px, 100%); max-height: min(88vh, 940px); max-height: min(88dvh, 940px); display: flex; flex-direction: column; box-shadow: 0 24px 70px rgba(2,8,23,.35); }
 .modal-card.sm { width: min(440px, 100%); }
 .modal-card.md { width: min(620px, 100%); }
 .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 15px 20px; border-bottom: 1px solid var(--line); }
@@ -794,7 +797,7 @@ th.bar-col { width: 42%; }
   .modal { padding: 10px; align-items: center; }
   /* Content-sized sheets on phones: a short form no longer leaves a mostly
      empty full-height panel, and tall ones still scroll inside the viewport. */
-  .modal-card { width: 100%; height: auto; max-height: calc(100dvh - 20px); border-radius: var(--radius); }
+  .modal-card { width: 100%; height: auto; max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); border-radius: var(--radius); }
   .modal-head { position: sticky; top: 0; background: var(--card); z-index: 2; }
   /* Keep the sheet inside the viewport even when the underlying scrollbar removal
      relayouts the page (iOS Safari body-lock quirk). */
@@ -3218,7 +3221,7 @@ a.hc-cell-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 1
    almost the full height, the title bar loses its air, and the identity strip,
    the hint and the tab bar tighten up. The role chips run on one line and
    scroll sideways instead of wrapping to three, which was the tallest part. */
-.modal-card.has-position { max-height: calc(100dvh - 8px); }
+.modal-card.has-position { max-height: calc(100vh - 8px); max-height: calc(100dvh - 8px); }
 .modal-card.has-position .modal-head { padding: 5px 20px; }
 .modal-card.has-position .modal-head h3 { font-size: 16px; }
 .position-form .position-hero { padding: 7px 12px; margin-bottom: 6px; gap: 8px; }
@@ -3710,7 +3713,7 @@ th { font-size: 13px; }
    left by the header, so the sticky action bar sits below the candidate list
    instead of covering it while the dialog is still short. */
 .modal-card.sheet {
-  width: min(520px, 100%); height: min(640px, calc(100dvh - 40px));
+  width: min(520px, 100%); height: min(640px, calc(100vh - 40px)); height: min(640px, calc(100dvh - 40px));
   /* The sticky footer paints to the card's edges, so without this the bottom
      corners come out square over the sheet's radius. */
   overflow: hidden;
@@ -3824,7 +3827,7 @@ th { font-size: 13px; }
   .modal.sheet { align-items: flex-end; padding: 0; }
   .modal-card.sheet {
     width: 100%; max-width: 100%; height: auto;
-    max-height: calc(100dvh - 10px); border-radius: 14px 14px 0 0;
+    max-height: calc(100vh - 10px); max-height: calc(100dvh - 10px); border-radius: 14px 14px 0 0;
   }
   .region-holder-row { flex-direction: column; align-items: stretch; }
   .region-holder-actions { width: 100%; margin-left: 0; }
@@ -3872,7 +3875,7 @@ th { font-size: 13px; }
    list; on a phone the sheet is bottom-anchored and sizes to its content. */
 @media (max-height: 640px) and (min-width: 481px) {
   .modal.sheet { padding: 8px; }
-  .modal-card.sheet { height: calc(100dvh - 16px); max-height: none; }
+  .modal-card.sheet { height: calc(100vh - 16px); height: calc(100dvh - 16px); max-height: none; }
 }
 
 /* Light theme: --muted is tuned for the white page and falls to 4.1-4.4:1 on
