@@ -157,7 +157,7 @@ Severity: **High** = user-facing break, **Medium** = noticeable UX gap, **Low** 
 
 | Date | Version | Work | Files | Checks | Deploy | Notes |
 |---|---|---|---|---|---|---|
-| 2027-01-01 | `1.28.154` | P1-1: Escape (and backdrop / ×) while the discard confirm is open now cancels the confirm, keeps the form open for editing, and returns focus to the field that had focus before the confirm opened. Added helper `closeDiscardConfirm()`. | `public/app.js` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | pushed to `main`; live check in Check Log | Not verified in a real browser (same tool limits as UI-1) |
+| 2027-01-01 | `1.28.154` | P1-1: Escape (and backdrop / ×) while the discard confirm is open now cancels the confirm, keeps the form open for editing, and returns focus to the field that had focus before the confirm opened. Added helper `closeDiscardConfirm()`. | `public/app.js` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit `c309ce8`; branch pushed; PR #1 opened to `main` — live deploy starts after the PR is merged | Not verified in a real browser (same tool limits as UI-1) |
 | 2027-01-01 | `1.28.154` | P1-3: confirm box gets `role="alert"`. | `public/app.js` | same as above | same as above | Screen reader not tested directly |
 
 ## 5. Check Log
@@ -165,4 +165,4 @@ Severity: **High** = user-facing break, **Medium** = noticeable UX gap, **Low** 
 | Date | Action | Result |
 |---|---|---|
 | 2027-01-01 | Deep check: git sync, live healthz, live assets, tsc, app.js syntax, asset digest, vitest, local render parse (6 tabs), guard code review, UI/UX CSS review | All automated checks pass; live `1.28.153`; 15 heads mapped (10 stacked, 5 title-only); findings recorded above |
-| 2027-01-01 | P1-1 + P1-3 fix; `APP_VERSION` → `1.28.154`, `ASSET_V` → `20270101-f6764ad1`; commit + push → deploy | tsc 0; app.js syntax 0; asset tests 6/6 |
+| 2027-01-01 | P1-1 + P1-3 fix; `APP_VERSION` → `1.28.154`, `ASSET_V` → `20270101-f6764ad1`; commit `c309ce8`; branch `freebuff/a2271234a1cbcf7612a30090` pushed; PR #1 opened to `main` | tsc 0; app.js syntax 0; asset tests 6/6; PR #1 open, live still `1.28.153` until merge |
