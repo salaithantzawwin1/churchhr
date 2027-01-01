@@ -1764,16 +1764,23 @@ a.gap-tile:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px;
   display: flex; align-items: flex-start; justify-content: space-between;
   gap: 12px; flex-wrap: wrap; margin-bottom: 14px;
 }
-/* Section heads whose second item is a button, a filter form or a total:
-   the title stays on its own line and the action row centers under it,
-   instead of hugging the right edge. Title-only heads are unchanged. */
-.org-section-head:has(> .btn, > form, > .org-section-actions, > .org-all-coverage-total) {
+/* Section heads whose second item is a button, a filter form, an action row
+   or a total carry the class org-section-head--stack from the markup: the title stays
+   on its own line and the action row centers under it, instead of hugging the
+   right edge. An explicit class works in browsers without :has() and keeps
+   working when the markup changes. Title-only heads are unchanged. */
+.org-section-head--stack {
   flex-direction: column; align-items: stretch;
 }
-.org-section-head:has(> .btn) > .btn,
-.org-section-head:has(> form) > form,
-.org-section-head:has(> .org-all-coverage-total) > .org-all-coverage-total {
+.org-section-head--stack > .btn,
+.org-section-head--stack > form,
+.org-section-head--stack > .org-all-coverage-total {
   align-self: center;
+}
+/* If a later markup change wraps an action in a div, the wrapped row still
+   centers instead of falling back to the left edge. */
+.org-section-head--stack > div:not(:first-child) {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
 }
 .org-section-head h2 { margin: 0 0 2px; }
 .org-section-head p { margin: 0; }

@@ -6,7 +6,7 @@
 - Live: `https://www.mmgoodnewshr.online` — version `1.28.153`, migration `0050_app_settings.sql`
 - Scope: Org section headers + action rows, position modal discard guard, related CSS in `src/styles.ts`, modal logic in `public/app.js`
 - Status at file creation: code changed in this check = **none**. This file records findings and the plan.
-- Latest update: 2027-01-01 — P1-1, P1-3 (`1.28.154`), P1-2 (`1.28.155`) and P1-4 (`1.28.156`) done on the branch; PR #1 waits for merge (see Progress Record).
+- Latest update: 2027-01-01 — P1-1, P1-3 (`1.28.154`), P1-2 (`1.28.155`), P1-4 (`1.28.156`) and P2-1 (`1.28.157`) done on the branch; PR #1 waits for merge (see Progress Record).
 
 ---
 
@@ -82,8 +82,8 @@ Severity: **High** = user-facing break, **Medium** = noticeable UX gap, **Low** 
 | ID | Severity | Finding | Evidence |
 |---|---|---|---|
 | UI-1 | Medium | No real browser visual check yet. Preview host needs sign-in; `127.0.0.1` is blocked in the browser tool; no production login. Alignment is confirmed by CSS rules + rendered HTML only. | Tool limits |
-| UI-2 | Low | Rules depend on `:has()` (Chrome 105+, Safari 15.4+, Firefox 121+). On older browsers the buttons stay right-aligned. Page does not break. | `src/styles.ts` L1770-1776, L3207 |
-| UI-3 | Low | `:has(> ...)` matches **direct children only**. If a button is later wrapped in a `div`, the center rule silently stops applying. | `src/styles.ts` L1770 |
+| UI-2 | Low | Rules depend on `:has()` (Chrome 105+, Safari 15.4+, Firefox 121+). On older browsers the buttons stay right-aligned. Page does not break. **Fixed in 1.28.157**: the stacked head style now uses the `org-section-head--stack` class instead of `:has()`. | `src/styles.ts`, `src/views/organization.tsx` |
+| UI-3 | Low | `:has(> ...)` matches **direct children only**. If a button is later wrapped in a `div`, the center rule silently stops applying. **Fixed in 1.28.157**: a later child `div` in a stacked head now centers its contents. | `src/styles.ts` |
 | UI-4 | Low | `.org-section-actions { justify-content: center }` also reaches the vacant-state action group (not inside a section head). Its width is content-fit, so no visible shift is expected — not seen in a browser. | `src/views/organization.tsx` L1015; `src/styles.ts` L1793, L3648 |
 | UI-5 | Low | Stacked heads show title **left** and action **centered** (two alignments in one block). This matches the request ("buttons centered"), but it is a deliberate mix. | `src/styles.ts` L1770-1776 |
 
@@ -139,7 +139,7 @@ Severity: **High** = user-facing break, **Medium** = noticeable UX gap, **Low** 
 
 ### P2 — Hardening (optional, do not start without request)
 
-1. Move the head-stack style from `:has()` to an explicit class (for example `org-section-head--stack`) so old browsers and future markup changes stay safe.
+1. Move the head-stack style from `:has()` to an explicit class (`org-section-head--stack`) so old browsers and future markup changes stay safe. **DONE in 1.28.157** — 9 heads in `organization.tsx` carry the class (departments, all-tab main church, regional oversight, coverage, church leadership, main church card, regional, family groups, home cells). The 4 title-only heads and the 3 heads in other views stay unchanged. A later `div` child in a stacked head centers its contents.
 2. Decide whether the stacked head title should also center (UI-5) or stay left-aligned.
 3. Consider raising `.btn.sm` height to 40px on phones for head actions only, or keep app-wide consistency.
 
@@ -159,6 +159,7 @@ Severity: **High** = user-facing break, **Medium** = noticeable UX gap, **Low** 
 |---|---|---|---|---|---|---|
 | 2027-01-01 | `1.28.154` | P1-1: Escape (and backdrop / ×) while the discard confirm is open now cancels the confirm, keeps the form open for editing, and returns focus to the field that had focus before the confirm opened. Added helper `closeDiscardConfirm()`. | `public/app.js` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit `c309ce8`; branch pushed; PR #1 opened to `main` — live deploy starts after the PR is merged | Not verified in a real browser (same tool limits as UI-1) |
 | 2027-01-01 | `1.28.154` | P1-3: confirm box gets `role="alert"`. | `public/app.js` | same as above | same as above | Screen reader not tested directly |
+| 2027-01-01 | `1.28.157` | P2-1: stacked org section heads now use the explicit class `org-section-head--stack` instead of `:has()`. CSS rules moved to the class; a later `div` child (a wrapped action) centers too. | `src/styles.ts`, `src/views/organization.tsx` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1; live deploy starts after the PR is merged | Not verified in a real browser or on an old browser; HTML not re-rendered locally this pass |
 | 2027-01-01 | `1.28.156` | P1-4: while the position form has unsaved edits, refreshing or closing the tab now triggers the browser's own leave-site prompt. Save (submit) or Discard clears the dirty mark, so neither prompts. | `public/app.js` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1; live deploy starts after the PR is merged | Not verified in a real browser |
 | 2027-01-01 | `1.28.155` | P1-2: when the discard confirm opens, the modal body scrolls to its end so the prompt shows in full below the sticky Save bar; focus on Cancel no longer scrolls the body back. The prompt gets 14px bottom padding. | `public/app.js`, `src/styles.ts` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1; live deploy starts after the PR is merged | Not verified in a real browser at a short viewport |
 
@@ -170,3 +171,4 @@ Severity: **High** = user-facing break, **Medium** = noticeable UX gap, **Low** 
 | 2027-01-01 | P1-1 + P1-3 fix; `APP_VERSION` → `1.28.154`, `ASSET_V` → `20270101-f6764ad1`; commit `c309ce8`; branch `freebuff/a2271234a1cbcf7612a30090` pushed; PR #1 opened to `main` | tsc 0; app.js syntax 0; asset tests 6/6; PR #1 open, live still `1.28.153` until merge |
 | 2027-01-01 | P1-2 fix; `APP_VERSION` → `1.28.155`, `ASSET_V` → `20270101-ac7c7aca`; commit on the same branch, pushed to PR #1 | tsc 0; app.js syntax 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
 | 2027-01-01 | P1-4 fix; `APP_VERSION` → `1.28.156`, `ASSET_V` → `20270101-acee6005`; commit on the same branch, pushed to PR #1 | tsc 0; app.js syntax 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
+| 2027-01-01 | P2-1 fix; `APP_VERSION` → `1.28.157`, `ASSET_V` → `20270101-56704890`; commit on the same branch, pushed to PR #1 | tsc 0; app.js syntax 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
