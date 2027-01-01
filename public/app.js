@@ -1687,36 +1687,15 @@
     discardReturnFocus = document.activeElement;
     var text = modal.getAttribute('data-discard-text') || 'Unsaved changes will be lost.';
     var yes = modal.getAttribute('data-discard-yes') || 'Discard';
-    var box = document.createElement('div');
-    box.className = 'modal-confirm';
+    var box = confirmBox(text, yes, 'data-discard-no', modal.getAttribute('data-cancel'), 'data-discard-yes-btn');
     box.setAttribute('data-discard-confirm', '1');
     box.setAttribute('role', 'alert');
-    var p = document.createElement('p');
-    p.style.margin = '0 0 4px';
-    p.textContent = text;
-    var actions = document.createElement('div');
-    actions.className = 'actions';
-    actions.style.marginTop = '14px';
-    var no = document.createElement('button');
-    no.type = 'button';
-    no.className = 'btn secondary';
-    no.setAttribute('data-discard-no', '1');
-    no.textContent = modal.getAttribute('data-cancel') || 'Cancel';
-    var y = document.createElement('button');
-    y.type = 'button';
-    y.className = 'btn danger';
-    y.setAttribute('data-discard-yes-btn', '1');
-    y.textContent = yes;
-    actions.appendChild(no);
-    actions.appendChild(y);
-    box.appendChild(p);
-    box.appendChild(actions);
     // The prompt goes at the top of the scrolling body, above the form: a long
     // form overflows under a sticky Save bar, so a prompt placed after the
     // form lands off-screen or behind that bar.
     bodyEl.insertBefore(box, bodyEl.firstChild);
     bodyEl.scrollTop = 0;
-    no.focus({ preventScroll: true });
+    box.querySelector('[data-discard-no]').focus({ preventScroll: true });
   }
 
   function openModal(title, size) {
@@ -2052,16 +2031,15 @@
 
   // Confirm prompt built from DOM nodes rather than an HTML string: the text
   // comes from a data-confirm attribute, and one day that attribute will carry
-  // a record name, so it must never be able to parse as markup.
-  function confirmBox(text, yesLabel, dismissAttr, cancelLabel) {
+  // a record name, so it must never be able to parse as markup. Used for the
+  // delete prompt and for the unsaved-changes prompt of modal forms.
+  function confirmBox(text, yesLabel, dismissAttr, cancelLabel, yesAttr) {
     var box = document.createElement("div");
     box.className = "modal-confirm";
     var p = document.createElement("p");
-    p.style.margin = "0 0 4px";
     p.textContent = text;
     var actions = document.createElement("div");
     actions.className = "actions";
-    actions.style.marginTop = "14px";
     var no = document.createElement("button");
     no.type = "button";
     no.className = "btn secondary";
@@ -2070,7 +2048,7 @@
     var yes = document.createElement("button");
     yes.type = "button";
     yes.className = "btn danger";
-    yes.setAttribute("data-confirm-yes", "1");
+    yes.setAttribute(yesAttr || "data-confirm-yes", "1");
     yes.textContent = yesLabel;
     actions.appendChild(no);
     actions.appendChild(yes);

@@ -2303,6 +2303,8 @@ table.list-tbl.ph-tbl { min-width: 0; }
 .cluster-modal-foot .modal-delete-blocked .btn { flex: 0 0 auto; }
 .cluster-modal-foot .modal-delete-blocked .modal-note { margin: 0; flex: 1 1 200px; min-width: 0; }
 .modal-confirm { margin-top: 4px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.modal-confirm p { margin: 0 0 4px; }
+.modal-confirm .actions { margin-top: 14px; }
 /* The discard prompt is the first child of the body, above the form, so a
    long form and its sticky Save bar cannot hide it. */
 .modal-body > .modal-confirm {
