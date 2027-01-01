@@ -748,8 +748,8 @@ th.bar-col { width: 42%; }
   .container { margin-top: 12px; padding: 0 10px; }
   .card { padding: 14px; border-radius: var(--radius-sm); }
   .page-head h1 { font-size: 18px; }
-  .page-head .actions { width: 100%; margin: 0; }
-  .page-head .actions .btn { flex: 1 1 auto; text-align: center; }
+  .page-head-actions { width: 100%; margin: 0; }
+  .page-head-actions .btn { flex: 1 1 auto; text-align: center; }
   .page-actions { width: 100%; }
   .page-actions .btn { flex: 1 1 auto; text-align: center; }
   .filters { gap: 8px; }
@@ -983,7 +983,7 @@ th.bar-col { width: 42%; }
   .filter-box > form.filters .actions { margin-top: 4px; }
   .who-link { max-width: 70px; }
   .topbar .who form .btn { white-space: nowrap; padding: 0 10px; }
-  .page-head .actions .primary-action { order: -1; }
+  .page-head-actions .primary-action { order: -1; }
   .dash-kpis { gap: 10px; }
   .kpi { padding: 13px 13px 12px; border-radius: var(--radius); }
   .kpi .k-num { font-size: 25px; }
@@ -1111,8 +1111,8 @@ td.empty-state .small { margin-top: 4px; }
 }
 /* Table options sit with the other list actions instead of floating under the
    filters. */
-.page-head .actions .col-chooser { margin: 0; }
-.page-head .actions .col-menu { left: auto; right: 0; }
+.page-head-actions .col-chooser { margin: 0; }
+.page-head-actions .col-menu { left: auto; right: 0; }
 /* Quick ranges are a secondary shortcut, so they stay a compact row of pills
    rather than competing with the primary actions above them. */
 .quick-ranges { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 12px; }
@@ -1711,7 +1711,7 @@ a.gap-tile:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px;
   .hh-view-toggle button { min-height: 36px; }
   .hh-grid.is-list .hh-card { padding: 12px; }
   .hh-grid.is-list .hh-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .page-head .actions.hh-page-actions { width: auto; }
+  .page-head-actions.hh-page-actions { width: auto; }
   .hh-page-actions .btn { flex: 0 0 auto; min-height: 34px; padding: 5px 14px; }
   .hh-member { flex-wrap: wrap; }
   .hh-member-actions { width: 100%; margin-left: 0; }
@@ -2424,23 +2424,15 @@ table.list-tbl.ph-tbl { min-width: 0; }
 .role-list.is-list .role-card-meta { margin: 0; }
 .role-list.is-list .role-card-actions { margin: 0; padding: 0; border: 0; flex: 0 0 auto; }
 /* Header actions read as one row: same height for every control, the view
-   switch as one segmented pill, and the primary action left to stand out.
-   List and detail heads that use the plain .actions row (Members, Reports,
-   Department, Household) get the same compact size, so header buttons match
-   on every page; phones keep the taller base button for thumbs. */
-.page-head-actions, .page-head .actions { gap: 8px; align-items: center; }
+   switch as one segmented pill, and the primary action left to stand out. */
+.page-head-actions { gap: 8px; align-items: center; }
 .page-head-actions .btn { min-height: 36px; padding: 7px 14px; font-size: 13.5px; }
-@media (min-width: 641px) {
-  .page-head .actions .btn { min-height: 36px; padding: 7px 14px; font-size: 13.5px; }
-}
 /* A Delete in the header is a quiet danger action: it matches the secondary
    buttons beside it (same fill, neutral border) and turns red on hover. */
-.page-head .actions .btn.outline-danger, .page-head-actions .btn.outline-danger {
+.page-head-actions .btn.outline-danger {
   background: var(--btn2-bg); color: var(--err-ink); border-color: var(--line-strong);
 }
-.page-head .actions .btn.outline-danger:hover, .page-head-actions .btn.outline-danger:hover {
-  background: var(--err-bg); filter: none;
-}
+.page-head-actions .btn.outline-danger:hover { background: var(--err-bg); filter: none; }
 .page-head-actions .btn.js-add-modal:not(.secondary) { font-weight: 600; }
 .page-head-actions .hh-view-toggle { flex: none; padding: 2px; }
 .page-head-actions .hh-view-toggle button { min-height: 36px; padding: 4px 10px; }
@@ -2952,6 +2944,10 @@ a.hc-cell-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 1
 .position-subsection .form-grid { margin-top: 8px; }
 .page-head-actions { align-items: stretch; }
 .page-head-actions .btn { min-height: 34px; display: inline-flex; align-items: center; justify-content: center; }
+/* Phones: header action buttons keep the 40px touch height, like small buttons. */
+@media (max-width: 640px) {
+  .page-head-actions .btn { min-height: 40px; }
+}
 .org-page-head { align-items: flex-start; }
 .org-page-head .page-head-actions { flex: 1 1 100%; width: 100%; justify-content: flex-start; gap: 6px; flex-wrap: nowrap; }
 .org-page-head .page-head-actions .btn { padding: 6px 9px; font-size: 12.5px; }

@@ -210,7 +210,7 @@ export function DepartmentDetailPage(props: Common & {
             </span>
           )}
         </h1>
-        <div class="actions" style="margin:0">
+        <div class="page-head-actions">
           <a class="btn secondary" href="/organization">{t("dept.back")}</a>
           {canManage && <a class="btn secondary" href="/organization/departments">{t("org.manageDepartments")}</a>}
         </div>
