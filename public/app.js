@@ -1711,11 +1711,11 @@
     actions.appendChild(y);
     box.appendChild(p);
     box.appendChild(actions);
-    bodyEl.appendChild(box);
-    // A form's Save bar can be sticky at the bottom of the scrolling body, so
-    // the prompt can land behind it. Scrolling the body to its end unsticks
-    // the bar and shows the prompt in full below the bar.
-    bodyEl.scrollTop = bodyEl.scrollHeight;
+    // The prompt goes at the top of the scrolling body, above the form: a long
+    // form overflows under a sticky Save bar, so a prompt placed after the
+    // form lands off-screen or behind that bar.
+    bodyEl.insertBefore(box, bodyEl.firstChild);
+    bodyEl.scrollTop = 0;
     no.focus({ preventScroll: true });
   }
 
