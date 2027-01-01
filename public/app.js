@@ -2218,7 +2218,17 @@
             else if (first) first.focus();
           });
         })
-        .catch(function () { form.submit(); });
+        .catch(function () {
+          if (ajaxBtn) ajaxBtn.disabled = false;
+          var err = bodyEl.querySelector('.modal-error');
+          if (!err) {
+            err = document.createElement('div');
+            err.className = 'modal-error';
+            err.setAttribute('role', 'alert');
+            bodyEl.insertBefore(err, bodyEl.firstChild);
+          }
+          err.textContent = 'Network error. Please try again.';
+        });
       return;
     }
     // Settings forms submit natively so the server redirect (and its ok/err
@@ -2251,7 +2261,17 @@
           } else bodyEl.textContent = "Error";
         });
       })
-      .catch(function () { form.submit(); });
+      .catch(function () {
+        if (btn) btn.disabled = false;
+        var err = bodyEl.querySelector('.modal-error');
+        if (!err) {
+          err = document.createElement('div');
+          err.className = 'modal-error';
+          err.setAttribute('role', 'alert');
+          bodyEl.insertBefore(err, bodyEl.firstChild);
+        }
+        err.textContent = 'Network error. Please try again.';
+      });
   });
 
   // Long forms (daily reports) ask before a reload or tab close discards
