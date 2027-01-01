@@ -1654,7 +1654,11 @@
   bodyEl.addEventListener('change', markFormDirty);
   bodyEl.addEventListener('submit', function (e) {
     var form = e.target;
-    if (form && form.tagName === 'FORM') form.removeAttribute('data-dirty');
+    if (!form || form.tagName !== 'FORM') return;
+    // A delete prompt is not a save: if the user cancels it, the form stays
+    // dirty, so closing still asks. A confirmed delete leaves the page.
+    if (form.hasAttribute('data-confirm')) return;
+    form.removeAttribute('data-dirty');
   });
   // Modal forms live inside the dialog, not among the page forms the unsaved
   // guards watch, so they get their own reload / tab-close prompt while they
@@ -2179,6 +2183,11 @@
     if (!b || !pendingForm) return;
     var f = pendingForm;
     pendingForm = null;
+    // The user confirmed the delete: drop unsaved-edit marks so the leave
+    // prompt does not ask a second time.
+    Array.prototype.forEach.call(bodyEl.querySelectorAll("form[data-dirty]"), function (x) {
+      x.removeAttribute("data-dirty");
+    });
     f.submit();
   });
 
