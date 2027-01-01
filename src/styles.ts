@@ -777,11 +777,6 @@ th.bar-col { width: 42%; }
   .tbl-wrap td.empty-state { text-align: left; }
   .form-grid { grid-template-columns: 1fr; gap: 12px; }
   .btn { min-height: 40px; }
-  .btn.sm { min-height: 34px; }
-  /* Org section head actions stand alone, centered under the title, so on a
-     phone they take the normal 40px button height for thumbs; small buttons in
-     rows and toolbars stay 34px. */
-  .org-section-head .btn.sm { min-height: 40px; }
   .actions { gap: 8px; }
   /* Modal forms on a phone: a tighter rhythm keeps a four-field option sheet
      (label, state, township, church) plus its action bar in one view instead of
@@ -3573,6 +3568,9 @@ body { background: var(--bg); }
 .hh-card-actions .row-icon-actions .btn.icon-btn { flex: 0 0 36px; }
 .hh-card-actions .row-icon-actions form { flex: 0 0 auto; }
 @media (max-width: 640px) {
+  /* Small buttons (list rows, toolbars, head actions) take the normal phone
+     height for thumbs; the 44px icon buttons below are the same idea. */
+  .btn.sm { min-height: 40px; }
   .btn.icon-btn { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
   .row-icon-actions { gap: 8px; }
   .hh-card-actions .row-icon-actions .btn.icon-btn { flex: 0 0 44px; }
