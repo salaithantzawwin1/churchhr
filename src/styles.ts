@@ -1776,11 +1776,6 @@ a.gap-tile:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px;
 .org-section-head--stack > .org-all-coverage-total {
   align-self: center;
 }
-/* If a later markup change wraps an action in a div, the wrapped row still
-   centers instead of falling back to the left edge. */
-.org-section-head--stack > div:not(:first-child) {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
-}
 .org-section-head h2 { margin: 0 0 2px; }
 .org-section-head p { margin: 0; }
 .org-lead-grid {
@@ -1796,7 +1791,10 @@ a.gap-tile:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px;
 .org-lead.org-vacant { border-style: dashed; }
 .org-departments { margin: 0 0 18px; }
 .org-dept-grid { margin-top: 0; }
-.org-section-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+/* A later div in a stacked head (if markup wraps an action) centers the same
+   way as .org-section-actions, instead of falling back to the left edge. */
+.org-section-actions,
+.org-section-head--stack > div:not(:first-child) { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
 /* Org main church card: the three header actions take the full head width
    on their own row and center (see .org-section-actions). */
 .org-main-church .org-section-actions { flex: 1 1 100%; }

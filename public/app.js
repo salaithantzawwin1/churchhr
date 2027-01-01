@@ -1736,7 +1736,6 @@
     modal.hidden = true;
     bodyEl.innerHTML = "";
     pendingForm = null;
-    discardReturnFocus = null;
     document.body.style.overflow = "";
     if (lastFocus && lastFocus.focus) lastFocus.focus();
     lastFocus = null;
@@ -2116,7 +2115,6 @@
 
   function setModalHtml(doc) {
     bodyEl.innerHTML = "";
-    discardReturnFocus = null;
     // A re-rendered form (validation error, or edit after add) starts at the
     // top so the error summary is not left scrolled out of view.
     bodyEl.scrollTop = 0;
