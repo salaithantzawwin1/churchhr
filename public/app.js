@@ -1693,8 +1693,9 @@
     }
     discardReturnFocus = document.activeElement;
     var text = modal.getAttribute('data-discard-text') || 'Unsaved changes will be lost.';
+    var title = modal.getAttribute('data-discard-title') || '';
     var yes = modal.getAttribute('data-discard-yes') || 'Discard';
-    var box = confirmBox(text, yes, 'data-discard-no', modal.getAttribute('data-cancel'), 'data-discard-yes-btn');
+    var box = confirmBox(text, yes, 'data-discard-no', modal.getAttribute('data-cancel'), 'data-discard-yes-btn', title);
     box.setAttribute('data-discard-confirm', '1');
     box.setAttribute('role', 'alert');
     // The prompt goes at the top of the scrolling body, above the form: a long
@@ -2040,9 +2041,15 @@
   // comes from a data-confirm attribute, and one day that attribute will carry
   // a record name, so it must never be able to parse as markup. Used for the
   // delete prompt and for the unsaved-changes prompt of modal forms.
-  function confirmBox(text, yesLabel, dismissAttr, cancelLabel, yesAttr) {
+  function confirmBox(text, yesLabel, dismissAttr, cancelLabel, yesAttr, title) {
     var box = document.createElement("div");
     box.className = "modal-confirm";
+    if (title) {
+      var t = document.createElement("p");
+      t.className = "modal-confirm-title";
+      t.textContent = title;
+      box.appendChild(t);
+    }
     var p = document.createElement("p");
     p.textContent = text;
     var actions = document.createElement("div");
