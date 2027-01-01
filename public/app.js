@@ -1633,26 +1633,64 @@
   var bodyEl = document.getElementById("app-modal-body");
   var lastFocus = null;
   var pendingForm = null;
-  var discardArmed = false;
+  var discardReturnFocus = null;
 
-  // True when the user changed a field in the open dialog but has not saved:
-  // the close paths then ask first, instead of losing the work silently.
-  // Submit (save, plain or ajax) clears the flag, so a successful save still
+  // True when the user changed a field in an open dialog form but has not
+  // saved: the close paths then ask first, instead of losing the work silently.
+  // Every form in the modal counts (position, member, household, pastor ...).
+  // Submit (save, plain or ajax) clears the mark, so a successful save still
   // closes without a prompt and a failed save that re-renders with an error
   // stays editable.
   function formDirty() {
-    var form = bodyEl.querySelector('[data-position-form]');
-    return !!(form && form.getAttribute('data-dirty') === '1');
+    return !!bodyEl.querySelector('form[data-dirty="1"]');
+  }
+  // Any edit in a modal form marks it dirty. Delegated on the body, so every
+  // form a dialog shows is covered with no per-form binding.
+  function markFormDirty(e) {
+    var form = e.target && e.target.form;
+    if (form && form.tagName === 'FORM') form.setAttribute('data-dirty', '1');
+  }
+  bodyEl.addEventListener('input', markFormDirty);
+  bodyEl.addEventListener('change', markFormDirty);
+  bodyEl.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (!form || form.tagName !== 'FORM') return;
+    // A delete prompt is not a save: if the user cancels it, the form stays
+    // dirty, so closing still asks. A confirmed delete leaves the page.
+    if (form.hasAttribute('data-confirm')) return;
+    form.removeAttribute('data-dirty');
+  });
+  // Modal forms live inside the dialog, not among the page forms the unsaved
+  // guards watch, so they get their own reload / tab-close prompt while they
+  // have unsaved edits. The browser shows its own message text.
+  window.addEventListener('beforeunload', function (e) {
+    if (!formDirty()) return;
+    e.preventDefault();
+    e.returnValue = '';
+  });
+  function closeDiscardConfirm() {
+    var box = bodyEl.querySelector('[data-discard-confirm]');
+    if (box) box.remove();
+    var back = discardReturnFocus;
+    discardReturnFocus = null;
+    if (back && back.isConnected && back.focus) back.focus();
   }
   function requestClose() {
     if (!formDirty()) { closeModal(); return; }
-    if (discardArmed) return;
-    discardArmed = true;
+    // A second close request while the prompt is up cancels the prompt and
+    // leaves the form open for editing. The prompt in the body is the armed
+    // mark, so no separate flag is needed.
+    if (bodyEl.querySelector('[data-discard-confirm]')) {
+      closeDiscardConfirm();
+      return;
+    }
+    discardReturnFocus = document.activeElement;
     var text = modal.getAttribute('data-discard-text') || 'Unsaved changes will be lost.';
     var yes = modal.getAttribute('data-discard-yes') || 'Discard';
     var box = document.createElement('div');
     box.className = 'modal-confirm';
     box.setAttribute('data-discard-confirm', '1');
+    box.setAttribute('role', 'alert');
     var p = document.createElement('p');
     p.style.margin = '0 0 4px';
     p.textContent = text;
@@ -1674,8 +1712,11 @@
     box.appendChild(p);
     box.appendChild(actions);
     bodyEl.appendChild(box);
-    if (box.scrollIntoView) box.scrollIntoView({ block: 'nearest' });
-    no.focus();
+    // A form's Save bar can be sticky at the bottom of the scrolling body, so
+    // the prompt can land behind it. Scrolling the body to its end unsticks
+    // the bar and shows the prompt in full below the bar.
+    bodyEl.scrollTop = bodyEl.scrollHeight;
+    no.focus({ preventScroll: true });
   }
 
   function openModal(title, size) {
@@ -1687,6 +1728,8 @@
     // A sheet keeps its 520px column on desktop and sits on the bottom edge on
     // a phone; the other sizes stay centred everywhere.
     card.classList.toggle("sheet", size === "sheet");
+    modal.classList.toggle("sheet", size === "sheet");
+    card.classList.remove("has-position");
     modal.hidden = false;
     document.body.style.overflow = "hidden";
   }
@@ -1695,7 +1738,6 @@
     modal.hidden = true;
     bodyEl.innerHTML = "";
     pendingForm = null;
-    discardArmed = false;
     document.body.style.overflow = "";
     if (lastFocus && lastFocus.focus) lastFocus.focus();
     lastFocus = null;
@@ -1733,12 +1775,7 @@
     var el = e.target;
     if (!el || !el.closest) return;
     if (el.closest("[data-discard-yes-btn]")) { closeModal(); return; }
-    if (el.closest("[data-discard-no]")) {
-      var box = el.closest('[data-discard-confirm]');
-      if (box) box.remove();
-      discardArmed = false;
-      return;
-    }
+    if (el.closest("[data-discard-no]")) { closeDiscardConfirm(); return; }
     if (el.closest("[data-close]")) requestClose();
   });
   // Priority steppers are rendered inside the modal body, so one delegated
@@ -2080,13 +2117,15 @@
 
   function setModalHtml(doc) {
     bodyEl.innerHTML = "";
-    discardArmed = false;
     // A re-rendered form (validation error, or edit after add) starts at the
     // top so the error summary is not left scrolled out of view.
     bodyEl.scrollTop = 0;
     Array.prototype.forEach.call(doc.body.children, function (n) {
       bodyEl.appendChild(document.importNode(n, true));
     });
+    // The compact position sheet is styled by this class instead of :has(),
+    // so browsers without :has() keep the same dialog.
+    card.classList.toggle("has-position", !!bodyEl.querySelector(".position-form"));
     initRegionCascade(bodyEl);
     initCellStateScope(bodyEl);
     initMustChangeTip(bodyEl);
@@ -2100,17 +2139,6 @@
     initChurchPosition(bodyEl);
     initTabs(bodyEl);
     initRoleChips(bodyEl);
-    // Position dialog: any edit marks the form dirty (checking against the
-    // loaded values would mistake a cascade-cleared select for work), and a
-    // submit clears it so a save that lands still closes without asking.
-    var posForm = bodyEl.querySelector('[data-position-form]');
-    if (posForm && !posForm.getAttribute('data-dirty-bound')) {
-      posForm.setAttribute('data-dirty-bound', '1');
-      var markDirty = function () { posForm.setAttribute('data-dirty', '1'); };
-      posForm.addEventListener('input', markDirty);
-      posForm.addEventListener('change', markDirty);
-      posForm.addEventListener('submit', function () { posForm.removeAttribute('data-dirty'); });
-    }
     initPhotoInputs(bodyEl);
     initStrengthMeters(bodyEl);
   }
@@ -2158,6 +2186,11 @@
     if (!b || !pendingForm) return;
     var f = pendingForm;
     pendingForm = null;
+    // The user confirmed the delete: drop unsaved-edit marks so the leave
+    // prompt does not ask a second time.
+    Array.prototype.forEach.call(bodyEl.querySelectorAll("form[data-dirty]"), function (x) {
+      x.removeAttribute("data-dirty");
+    });
     f.submit();
   });
 

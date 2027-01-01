@@ -1,0 +1,245 @@
+# Org UI/UX Deep Check & Analysis Plan
+
+- Date: 2027-01-01
+- Repo: `salaithantzawwin1/churchhr`
+- Branch: `freebuff/a2271234a1cbcf7612a30090` (HEAD `ec578f3`, synced with `origin/main`)
+- Live: `https://www.mmgoodnewshr.online` — version `1.28.153`, migration `0050_app_settings.sql`
+- Scope: Org section headers + action rows, position modal discard guard, related CSS in `src/styles.ts`, modal logic in `public/app.js`
+- Status at file creation: code changed in this check = **none**. This file records findings and the plan.
+- Latest update: 2027-01-01 — P1-1, P1-3 (`1.28.154`), P1-2 (`1.28.155`), P1-4 (`1.28.156`), P2-1/P2-2 (`1.28.157`), P2-3 (`1.28.158`), review (`1.28.159`) and Next #2 (`1.28.160`), Next #3 (`1.28.161`) the delete-cancel dirty fix (`1.28.162`) the second review (`1.28.163`) Next #4 (`1.28.164`) and its review plus local/live checks (`1.28.165`) done on the branch; PR #1 waits for merge (see Progress Record).
+
+---
+
+## 1. Verification Record (what was checked and how)
+
+### 1.1 Automated checks
+
+| Check | Command | Result |
+|---|---|---|
+| TypeScript | `npx tsc --noEmit` | exit 0 |
+| JS syntax | `node --check public/app.js` | exit 0 |
+| Asset digest | `node scripts/asset-version.mjs` | derived `c2ac5f40` = committed `ASSET_V` |
+| Tests | `npx vitest run` | **107/107 pass, 13 files** |
+
+### 1.2 Git / deploy state
+
+- `origin/main` = local `HEAD` = `ec578f3` after `git fetch`. Working tree clean; only `artifacts/` (screenshots) untracked.
+- Live `/healthz`: `{"ok":true,"version":"1.28.153","migration":"0050_app_settings.sql","db":"ok"}`.
+- Live `/login` HTML loads `styles.css?v=20261211-c2ac5f40` and `app.js?v=20261211-c2ac5f40` (matches `ASSET_V`).
+- Live CSS (260,855 bytes) contains all 5 new rules (curl + `grep -F`):
+  - `.org-section-head:has(> .btn, > form, ...)`
+  - `.org-section-actions { ... justify-content: center; }`
+  - `.org-main-church .org-section-actions { flex: 1 1 100%; }`
+  - `.org-card-actions { ... justify-content: center; ... }`
+  - `.org-all-links { ... justify-content: center; }`
+
+### 1.3 Rendered HTML check (local `wrangler dev --local`, port 3002, login `admin`)
+
+Tabs `all`, `main`, `church`, `regional`, `family-groups`, `home-cells` all returned `200`.
+Parsed every `.org-section-head` and its **direct children**:
+
+| Tab | Direct children | Rule that applies |
+|---|---|---|
+| all | `div`, `a.btn` | column + center |
+| all | `div`, `a.btn` | column + center |
+| all | `div`, `span.org-all-coverage-total` | column + center |
+| all | `div` (vacancy summary) | row (title-only, unchanged) |
+| all | `div` (quick links) | row (title-only, unchanged) |
+| church | `div`, `a.btn` | column + center |
+| church | `div`, `a.btn` | column + center |
+| family-groups | `div`, `a.btn` | column + center |
+| home-cells | `div`, `form.org-gap-filter` | column + center |
+| main | `div`, `div.org-section-actions` | column + center (main church 3 buttons) |
+| main | `div`, `a.btn` | column + center |
+| regional | `div`, `a.btn` | column + center |
+| regional | `div` (region team) | row (title-only, unchanged) |
+| regional | `div` (unassigned) | row (title-only, unchanged) |
+
+- Totals: **15 heads** — 10 column+center (7 btn, 1 form, 1 actions, 1 coverage total), 5 title-only.
+- Title-only heads in `departments.tsx`, `org-settings.tsx`, `vacancies.tsx` have only one child → unchanged.
+- Layout HTML has `data-discard-title`, `data-discard-text`, `data-discard-yes` attributes (checked in `/tmp/org-main.html`).
+- Local dev server was stopped after the check.
+
+### 1.4 Position modal guard — code review
+
+File: `public/app.js`
+
+- Dirty mark (as of `1.28.160`): `input` / `change` on any form inside the modal body sets `data-dirty="1"` on that form (delegated on the body); `submit` removes it. Before `1.28.160` it was only `[data-position-form]`.
+- Close paths: X button, backdrop, Escape all call `requestClose()`.
+- `requestClose()`: if clean → `closeModal()`. If dirty → insert inline `.modal-confirm` box, focus **Cancel** (safe default), set `discardArmed = true`.
+- Confirm buttons: `[data-discard-no]` removes the box and re-arms; `[data-discard-yes-btn]` closes the modal.
+- `setModalHtml()` resets `discardArmed` and re-binds dirty listeners on a re-rendered form (failed save keeps data and active tab).
+- i18n keys `modal.discardTitle/Text/Yes` exist in MM/EN/KO; `test/i18n-keys.test.ts` passes.
+
+---
+
+## 2. Findings
+
+Severity: **High** = user-facing break, **Medium** = noticeable UX gap, **Low** = polish / edge case.
+
+### 2.1 UI / CSS
+
+| ID | Severity | Finding | Evidence |
+|---|---|---|---|
+| UI-1 | Medium | No real browser visual check yet. Preview host needs sign-in; `127.0.0.1` is blocked in the browser tool; no production login. Alignment is confirmed by CSS rules + rendered HTML only. | Tool limits |
+| UI-2 | Low | Rules depend on `:has()` (Chrome 105+, Safari 15.4+, Firefox 121+). On older browsers the buttons stay right-aligned. Page does not break. **Fixed in 1.28.157**: the stacked head style now uses the `org-section-head--stack` class instead of `:has()`. | `src/styles.ts`, `src/views/organization.tsx` |
+| UI-3 | Low | `:has(> ...)` matches **direct children only**. If a button is later wrapped in a `div`, the center rule silently stops applying. **Fixed in 1.28.157**: a later child `div` in a stacked head now centers its contents. | `src/styles.ts` |
+| UI-4 | Low | `.org-section-actions { justify-content: center }` also reaches the vacant-state action group (not inside a section head). Its width is content-fit, so no visible shift is expected — not seen in a browser. | `src/views/organization.tsx` L1015; `src/styles.ts` L1793, L3648 |
+| UI-5 | Low | Stacked heads show title **left** and action **centered** (two alignments in one block). This matches the request ("buttons centered"), but it is a deliberate mix. **Decided in P2-2 (1.28.157 branch): keep the title left-aligned.** The hint line under the title is a full sentence and reads better left-aligned; card and section headings elsewhere in the app are left-aligned; only the action row was asked to center. No CSS change. | `src/styles.ts` `.org-section-head--stack` |
+
+### 2.2 UX / interaction
+
+| ID | Severity | Finding | Evidence |
+|---|---|---|---|
+| UX-1 | Medium | On the position modal the Save bar is `position: sticky; bottom: 0` inside the form. The discard confirm box is appended **after** the form in `.modal-body`. On a short viewport, `scrollIntoView({block:'nearest'})` can leave the confirm box partly behind the sticky Save bar. Needs a phone check. | `public/app.js` L1647-1677; `src/styles.ts` L656-657, L3247-3252 |
+| UX-2 | Low | While the discard confirm is shown, Escape and backdrop click did nothing (`discardArmed` guard returned). **Fixed in 1.28.154**: Escape, backdrop or × now cancels the prompt and returns focus to the form. | `public/app.js` `requestClose` / `closeDiscardConfirm` |
+| UX-3 | Low | The confirm box had no `role="alert"`, so screen readers may not announce it. **Fixed in 1.28.154**: `role="alert"` added; focus still moves to Cancel. | `public/app.js` |
+| UX-4 | Low | Refreshing or closing the tab while the position form is dirty loses input with no prompt (`beforeunload` guard exists only for `form[data-unsaved-guard]`, not the modal). **Fixed in 1.28.156**: a `beforeunload` listener warns while the position form is dirty. | `public/app.js` `formDirty` / `beforeunload` |
+| UX-5 | Low | Phone touch targets for `.btn.sm` are 34px high (project-wide rule). Org head actions use `.btn.sm`. Below the 44px thumb guideline, but consistent with the rest of the app. **Fixed in 1.28.161**: on phones (≤640px) every `.btn.sm` is now 40px, the same as a normal phone button (was head-only in 1.28.158). Two deliberately compact inline controls stay 32px: `.region-holder-row .btn.sm` and `.dept-pos-form .btn.sm`. | `src/styles.ts` phone block |
+| UX-6 | Low | Main-church has 3 small buttons in a centered wrap row. At 320px they likely wrap to 2 + 1 rows. Check on device. | `src/views/organization.tsx` L1447-1455; `src/styles.ts` L1796 |
+| UX-7 | Low | Gap filter form (`min-width: 190px` label + select) is centered under the home-cells title. Fits 320px width. Check on device. | `src/styles.ts` L2701-2703 |
+
+### 2.3 Good / confirmed behavior
+
+- Title-only heads keep the original row layout (no regressions).
+- Department card footer links (`.org-card-actions`) and All-tab quick links (`.org-all-links`) are centered.
+- Discard guard: Cancel is focused by default; only Discard closes; failed save keeps data, active tab, and rebinds the guard.
+- Modal has focus trap and body scroll lock; the confirm box sits inside `.modal-body`, so it stays inside the focus trap.
+- Theme variables and dark mode are used throughout (`.modal-confirm`, `.btn danger`); no hard-coded new colors were added in this work.
+
+### 2.4 Not checked yet
+
+- Real visual/device check (phone + desktop) of all 6 org tabs and the position modal.
+- Escape/backdrop behavior while the discard confirm is open.
+- Above-the-fold position modal layout at 500–533px height on a real device.
+- Screen-reader announcement of the discard confirm.
+- `prefers-reduced-motion` handling for modal animation (not reviewed in this pass).
+
+---
+
+## 3. Analysis Plan
+
+### P0 — Human visual check (blocks sign-off)
+
+1. On phone and desktop, open `/organization` tabs: All, Main Church, Church, Regional, Family Groups, Home Cells.
+2. Confirm: heads with a button/form/total show the action **centered on its own line under the title**.
+3. Confirm: title-only heads (vacancy summary, quick links, region team, unassigned) are unchanged.
+4. Confirm: Main Church card three buttons are centered under the title and readable at 320px.
+5. Confirm: department card footer links and All-tab quick links are centered.
+6. Open a member's Position modal: edit a field → X / backdrop / Esc → confirm appears → Cancel returns to edit; Discard closes. Also test Save fail (invalid value) keeps data and tab.
+
+### P1 — Small fixes after the check (only if the check confirms)
+
+| Task | File | Change | Verify |
+|---|---|---|---|
+| P1-1 | `public/app.js` | Escape while confirm is open cancels the confirm (remove box, re-arm) instead of doing nothing. **DONE** — also applies to backdrop and ×; focus returns to the form. | Manual: edit → Esc → Esc → form still open and editable |
+| P1-2 | `public/app.js`, `src/styles.ts` | If the confirm box hides behind the sticky Save bar, place it above the bar or scroll it to the top of the body. **DONE** — the body scrolls to its end, which unsticks the Save bar and shows the box in full below it; the box gets 14px bottom padding. | Phone check at short viewport (not yet done in a real browser) |
+| P1-3 | `public/app.js` | Add `role="alert"` to the confirm box. **DONE** | Screen reader / DOM check |
+| P1-4 | `public/app.js` | Optional: add `beforeunload` warning while the position form is dirty. **DONE** — a `beforeunload` listener calls `formDirty()` and asks the browser to confirm. The browser supplies its own message text, so no new i18n key was needed. Submitting the form clears the dirty mark, so a save never prompts. | Refresh or close tab with dirty form shows browser prompt (not yet done in a real browser) |
+
+### P2 — Hardening (optional, do not start without request)
+
+1. Move the head-stack style from `:has()` to an explicit class (`org-section-head--stack`) so old browsers and future markup changes stay safe. **DONE in 1.28.157** — 9 heads in `organization.tsx` carry the class (departments, all-tab main church, regional oversight, coverage, church leadership, main church card, regional, family groups, home cells). The 4 title-only heads and the 3 heads in other views stay unchanged. A later `div` child in a stacked head centers its contents.
+2. Decide whether the stacked head title should also center (UI-5) or stay left-aligned. **DONE — decided to keep the title left-aligned** (see UI-5). No CSS change.
+3. Consider raising `.btn.sm` height to 40px on phones for head actions only, or keep app-wide consistency. **DONE in 1.28.158** — head actions only at first: on phones (≤640px) `.org-section-head .btn.sm { min-height: 40px; }`. **Superseded by Next #3 (`1.28.161`)**: all `.btn.sm` on phones are now 40px, so the head-only rule was removed. Full 44px was not chosen because it would leave the 40px normal buttons smaller than the small ones.
+
+### P3 — Release loop for every change
+
+1. Run `npx tsc --noEmit`, `node --check public/app.js`, `npx vitest run`.
+2. Run `node scripts/asset-version.mjs` and commit the derived `ASSET_V` together with `APP_VERSION` bump.
+3. Commit + push to `main` → GitHub Actions deploy.
+4. Poll `https://www.mmgoodnewshr.online/healthz` for the new version.
+5. Curl the live CSS with the new `styles.css?v=...` and confirm the changed rule is present.
+
+---
+
+## 4. Progress Record
+
+| Date | Version | Work | Files | Checks | Deploy | Notes |
+|---|---|---|---|---|---|---|
+| 2027-01-01 | `1.28.154` | P1-1: Escape (and backdrop / ×) while the discard confirm is open now cancels the confirm, keeps the form open for editing, and returns focus to the field that had focus before the confirm opened. Added helper `closeDiscardConfirm()`. | `public/app.js` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit `c309ce8`; branch pushed; PR #1 opened to `main` — live deploy starts after the PR is merged | Not verified in a real browser (same tool limits as UI-1) |
+| 2027-01-01 | `1.28.154` | P1-3: confirm box gets `role="alert"`. | `public/app.js` | same as above | same as above | Screen reader not tested directly |
+| 2027-01-01 | `1.28.165` | Next #4 review: `has-position` is now set on the modal card only (`setModalHtml`); the body class, its two JS lines and the `.modal-body.has-position` selector are gone; CSS uses `.modal-card.has-position .modal-body`. Local render check (position modal, sheet modal, region-assign rows) and live check done — see section 6. | `public/app.js`, `src/styles.ts` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6; browser checks on the local dev server (see section 6) | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1; live deploy starts after the PR is merged | Live is still `1.28.153`; PR #1 open and clean |
+| 2027-01-01 | `1.28.164` | Next #4: `:has()` audit. 7 of 18 rules moved to classes or plain selectors: position sheet (`.modal-card.has-position`, `.modal-body.has-position` set in `setModalHtml`), bottom-sheet modal (`.modal.sheet` set in `openModal`), assign-dot radio hide (`.assign-row--dot` in `org-region-assign.tsx`), checked dot colour (`input:checked + .assign-dot`). 11 state or spacing rules stay (see the audit list in section 6). | `src/styles.ts`, `public/app.js`, `src/views/org-region-assign.tsx` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1; live deploy starts after the PR is merged | Not checked in a real old browser; sheet and position dialog not viewed in a browser |
+| 2027-01-01 | `1.28.163` | PR #1 second review: removed two redundant `discardReturnFocus = null` resets (closeModal and setModalHtml; closeDiscardConfirm already clears it and the next prompt overwrites it). Merged the wrapped-action rule in `styles.ts` into the `.org-section-actions` selector so the flex declarations exist once. No behavior change expected. | `public/app.js`, `src/styles.ts` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1; live deploy starts after the PR is merged | Not verified in a real browser |
+| 2027-01-01 | `1.28.162` | Edit-modal delete confirm: a `form[data-confirm]` submit is not a save, so the delegated submit handler now leaves its dirty mark alone. Cancelling the delete prompt keeps the edit form dirty and closing still asks. Confirming the delete clears the modal's dirty marks first, so the leave prompt does not ask a second time. | `public/app.js` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1; live deploy starts after the PR is merged | Not verified in a real browser |
+| 2027-01-01 | `1.28.161` | Next #3: on phones (≤640px) every `.btn.sm` is now 40px (rows, toolbars, head actions), matching the normal phone button. The head-only rule from 1.28.158 was removed. `.region-holder-row .btn.sm` and `.dept-pos-form .btn.sm` stay 32px as compact inline controls. | `src/styles.ts` | `tsc` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1; live deploy starts after the PR is merged | Not checked on a real phone; table rows may be slightly taller |
+| 2027-01-01 | `1.28.160` | Next #2: the discard confirm and the `beforeunload` prompt now cover every form in a modal dialog, not only the Position form. One delegated `input` / `change` listener on the modal body marks the form dirty; a delegated `submit` clears the mark. The removed per-form binding (and `data-dirty-bound`) is gone; the unused `data-position-form` attribute is removed. | `public/app.js`, `src/views/members.tsx` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1; live deploy starts after the PR is merged | Not verified in a real browser; edit modal prompts not clicked through |
+| 2027-01-01 | `1.28.159` | PR #1 review: removed the `discardArmed` flag. The discard prompt in the body is the only "armed" mark, so the flag and its four resets were duplicate state. No behavior change expected: the prompt is added only on a close request with a dirty form, and removed by Cancel, Discard, close or re-render. | `public/app.js` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1; live deploy starts after the PR is merged | Behavior not re-tested in a browser |
+| 2027-01-01 | `1.28.158` | P2-3: on phones (≤640px) the org section head action buttons (`.btn.sm`) now have a 40px minimum height, equal to the normal phone button; other small buttons stay 34px. | `src/styles.ts` | `tsc` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1; live deploy starts after the PR is merged | Not verified on a real phone |
+| 2027-01-01 | (no code change; on the `1.28.157` branch) | P2-2: decided the stacked head title stays left-aligned. The centered action row under it stays as requested. Reason: the hint line is a full sentence, other headings in the app are left-aligned, and only the buttons were asked to center. | `docs/org-ui-ux-plan.md` | no code change, no checks needed | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1 | Decision only; not reviewed in a real browser |
+| 2027-01-01 | `1.28.157` | P2-1: stacked org section heads now use the explicit class `org-section-head--stack` instead of `:has()`. CSS rules moved to the class; a later `div` child (a wrapped action) centers too. | `src/styles.ts`, `src/views/organization.tsx` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1; live deploy starts after the PR is merged | Not verified in a real browser or on an old browser; HTML not re-rendered locally this pass |
+| 2027-01-01 | `1.28.156` | P1-4: while the position form has unsaved edits, refreshing or closing the tab now triggers the browser's own leave-site prompt. Save (submit) or Discard clears the dirty mark, so neither prompts. | `public/app.js` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1; live deploy starts after the PR is merged | Not verified in a real browser |
+| 2027-01-01 | `1.28.155` | P1-2: when the discard confirm opens, the modal body scrolls to its end so the prompt shows in full below the sticky Save bar; focus on Cancel no longer scrolls the body back. The prompt gets 14px bottom padding. | `public/app.js`, `src/styles.ts` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed to PR #1; live deploy starts after the PR is merged | Not verified in a real browser at a short viewport |
+
+## 5. Check Log
+
+| Date | Action | Result |
+|---|---|---|
+| 2027-01-01 | Deep check: git sync, live healthz, live assets, tsc, app.js syntax, asset digest, vitest, local render parse (6 tabs), guard code review, UI/UX CSS review | All automated checks pass; live `1.28.153`; 15 heads mapped (10 stacked, 5 title-only); findings recorded above |
+| 2027-01-01 | P1-1 + P1-3 fix; `APP_VERSION` → `1.28.154`, `ASSET_V` → `20270101-f6764ad1`; commit `c309ce8`; branch `freebuff/a2271234a1cbcf7612a30090` pushed; PR #1 opened to `main` | tsc 0; app.js syntax 0; asset tests 6/6; PR #1 open, live still `1.28.153` until merge |
+| 2027-01-01 | P1-2 fix; `APP_VERSION` → `1.28.155`, `ASSET_V` → `20270101-ac7c7aca`; commit on the same branch, pushed to PR #1 | tsc 0; app.js syntax 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
+| 2027-01-01 | P1-4 fix; `APP_VERSION` → `1.28.156`, `ASSET_V` → `20270101-acee6005`; commit on the same branch, pushed to PR #1 | tsc 0; app.js syntax 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
+| 2027-01-01 | P2-1 fix; `APP_VERSION` → `1.28.157`, `ASSET_V` → `20270101-56704890`; commit on the same branch, pushed to PR #1 | tsc 0; app.js syntax 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
+| 2027-01-01 | P2-2 decision: stacked head title stays left-aligned; plan updated only | No code change; PR #1 still open, live still `1.28.153` |
+| 2027-01-01 | P2-3 fix; `APP_VERSION` → `1.28.158`, `ASSET_V` → `20270101-ebe0bd13`; commit on the same branch, pushed to PR #1 | tsc 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
+| 2027-01-01 | PR #1 review: dropped the duplicate `discardArmed` flag in `public/app.js`; `APP_VERSION` → `1.28.159`, `ASSET_V` → `20270101-07ce4bf0`; commit on the same branch, pushed to PR #1 | tsc 0; app.js syntax 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
+| 2027-01-01 | Next #4 review + local/live check; `APP_VERSION` → `1.28.165`, `ASSET_V` → `20270101-ffdd6851`; commit on the same branch, pushed to PR #1 | tsc 0; app.js syntax 0; asset tests 6/6; local browser: position modal `has-position`, sheet modal `sheet`, region assign `assign-row--dot` all pass; live still `1.28.153`, old assets, PR #1 open |
+| 2027-01-01 | Next #4 fix; `APP_VERSION` → `1.28.164`, `ASSET_V` → `20270101-680fe753`; commit on the same branch, pushed to PR #1 | tsc 0; app.js syntax 0; asset tests 6/6; 11 `:has()` rules remain; PR #1 still open, live still `1.28.153` |
+| 2027-01-01 | Second PR #1 review: dropped two redundant focus-variable resets in `public/app.js` and merged duplicate flex rules in `src/styles.ts`; `APP_VERSION` → `1.28.163`, `ASSET_V` → `20270101-d19d5f4c`; commit on the same branch, pushed to PR #1 | tsc 0; app.js syntax 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
+| 2027-01-01 | Delete-cancel dirty fix; `APP_VERSION` → `1.28.162`, `ASSET_V` → `20270101-09fe1929`; commit on the same branch, pushed to PR #1 | tsc 0; app.js syntax 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
+| 2027-01-01 | Next #3 fix; `APP_VERSION` → `1.28.161`, `ASSET_V` → `20270101-4438a9ad`; commit on the same branch, pushed to PR #1 | tsc 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
+| 2027-01-01 | Next #2 fix; `APP_VERSION` → `1.28.160`, `ASSET_V` → `20270101-b99f2efe`; commit on the same branch, pushed to PR #1 | tsc 0; app.js syntax 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
+| 2027-01-01 | Checked PR #1 and live before starting Next #1 | PR #1 open, `mergeable: true`, head matches branch tip `08a31e9`; live `/healthz` still `1.28.153`; no merge credential in this environment (no `gh`, no token) |
+
+## 6. Next UI/UX Priorities (after this pass)
+
+Ordered by benefit; none of these is started unless the user asks.
+
+| # | Priority | Why it matters | Effort | Status |
+|---|---|---|---|---|
+| 1 | **Merge PR #1 and do the device check** | Nothing in this pass is live yet; every fix is unseen in a real browser. Merge starts the deploy, then check 6 tabs + Position modal (Esc twice, Cancel, Discard, refresh prompt) on phone and desktop. | none (user merges), then a short manual check | In progress: PR #1 is open and mergeable; agent has no merge credential, so the user must merge it. After that: poll `/healthz` for `1.28.159`, check `/login` loads `app.js?v=20270101-07ce4bf0` and `styles.css?v=20270101-07ce4bf0`, check the live CSS/JS rules. |
+| 2 | Extend the unsaved-edit guard to other modal edit forms | The discard confirm and the `beforeunload` prompt cover only the Position form (`data-position-form`). Member, Household, Pastor and similar edit modals lose edits on close without a prompt. | medium: `public/app.js` plus a marker attribute on the forms | **DONE in `1.28.160`**: the dirty mark is delegated on the modal body, so every form in a dialog is covered (position, member, household, pastor, department, cluster, user, role ...). The `data-position-form` marker is no longer read and was removed from `members.tsx`. Follow-up in `1.28.162`: a `form[data-confirm]` submit no longer clears the dirty mark, so cancelling a delete prompt keeps the warning; confirming the delete clears the marks so the leave prompt does not ask twice. Not verified in a real browser. |
+| 3 | Phone touch targets app-wide | P2-3 raised only org head actions to 40px. `.btn.sm` in table/list rows is still 34px. | low: one phone CSS rule, but touches many screens | **DONE in `1.28.161`**: on phones (≤640px) `.btn.sm { min-height: 40px; }` now applies to every small button (rows, toolbars, head actions). The earlier head-only rule was removed. Two compact inline controls stay 32px on purpose: `.region-holder-row .btn.sm` and `.dept-pos-form .btn.sm`. 44px was not chosen: it would make small buttons taller than normal 40px buttons. Not checked on a real phone; table rows get slightly taller on phones. |
+| 4 | Audit `:has()` rules | 20 `:has(` rules in `src/styles.ts`. Some are cosmetic; some carry real behavior (for example `.modal-card:has(.position-form)`, `.check-chip:has(input:checked)`). Older browsers (below Chrome 105) drop them. | medium: review each rule, move load-bearing ones to classes | **DONE in `1.28.164`**: all 18 rules (plus 2 comment mentions) reviewed. 7 moved to classes or plain sibling selectors (position sheet, bottom-sheet modal, assign dot radio and dot colour); 11 stay (see the audit list below). Not checked in a real old browser. |
+| 5 | Real-browser visual check | This whole pass was verified by CSS, HTML parsing and tests only (UI-1). A human look on phone and desktop will find what tests cannot. | low: manual | Not started |
+| 6 | Small polish | Short-viewport check of the Position modal (500–533px), `prefers-reduced-motion` on the modal animation, vacant-state `.org-section-actions` (UI-4). | low | Not started |
+
+### Next #4 — `:has()` audit (done in `1.28.164`)
+
+18 rules in `src/styles.ts` use `:has()` (the other 2 grep hits are comments). Moved to classes or plain selectors (7 rules):
+
+| Old rule | New form |
+|---|---|
+| `.modal-card:has(.position-form)` (3 rules: max-height, head padding, head title) | `.modal-card.has-position`; `setModalHtml` toggles the class from `.position-form` |
+| `.modal-body:has(> .position-form form > .actions:last-child)` | `.modal-card.has-position .modal-body` (one class on the card only; `1.28.165`) |
+| `.modal:has(.modal-card.sheet)` ×2 (phone bottom sheet, short desktop window) | `.modal.sheet`; `openModal` toggles the class with the card's `sheet` class |
+| `.assign-row:has(.assign-dot) input[type="radio"]` | `.assign-row--dot input[type="radio"]`; the class is on the label in `org-region-assign.tsx` |
+| `.assign-row:has(input:checked) .assign-dot` | `.assign-row input:checked + .assign-dot` (the dot follows the radio) |
+
+Kept (11 rules) — these react to input state or only soften spacing; on browsers without `:has()` the native checkbox or radio still shows the state and the page stays usable:
+
+- `.check-chip:has(input:checked)` ×2 — selected chip colour; the tick mark still shows.
+- `.dept-toggle:has(input:checked)` ×2 — same for the active toggle.
+- `.assign-row:has(input:checked)` and `:has(input:focus-visible)` — chosen-row highlight and focus ring; the radio still shows the choice.
+- `.modal-body:has(form > .actions:last-child)` ×2 — only removes the bottom padding under a sticky Save bar.
+- `.container:has(.tbl-wrap)` ×2 — wider container on table pages; tables still scroll.
+- `.report-stats:not(:has(.stat:not(.is-empty)))` — print-only: hides an empty counter row.
+
+### Next #4 review and verification (2027-01-01, `1.28.165`)
+
+Review:
+- JS toggle and CSS selector now match one-to-one: `card.classList.toggle("has-position")` is the only toggle, and CSS uses `.modal-card.has-position` (3 rules) plus `.modal-card.has-position .modal-body { padding-bottom: 0; }`. Before this, `bodyEl` also had a `has-position` class that only one rule read; that class and its two JS lines are gone.
+- `modal.classList.toggle("sheet")` matches `.modal.sheet` (2 rules); `card.classList.toggle("sheet")` still matches `.modal-card.sheet` (unchanged).
+- `.assign-row--dot` is a static class in `org-region-assign.tsx`; no JS re-renders those rows.
+
+Local render check (`npx wrangler dev --port 3002 --local`, browser on the chat preview host, admin login):
+- Login note: the POST to `/login` through the preview host was refused by the app's origin check (403 "Bad request (origin)"); this is the local preview proxy, not the app. A session cookie from a local curl login was set in the browser for these checks only.
+- Position modal (`/members/4/position?modal=1`): fragment has `.position-form`. Open dialog: `modal` class `modal-card md has-position`, modal element class `modal` (no `sheet`), body class `modal-body`, body padding-bottom `0px`, card max-height `527px`, head padding `5px 20px`. Pass.
+- Sheet modal (`/organization/region-assign?...` opened from a `data-modal-size="sheet"` link): modal class `modal sheet`, card class `modal-card sheet`, body has no `has-position`. Pass. Opening the position modal afterwards shows the `sheet` class was removed.
+- Region assign rows: local DB had no pastors, so the list was empty at first. One test pastor was added to the local DB: rows render as `label.assign-row.assign-row--dot`; the radio is 1px wide with opacity 0 (hidden by the class rule); clicking the row turns the dot from `rgb(61,80,112)` to `rgb(125,178,255)` (`input:checked + .assign-dot`). The test row was deleted and the dev server stopped after.
+
+Live check (user's logged-in browser tab + curl, 2027-01-01):
+- `/healthz` = `1.28.153`; `/login` loads `app.js?v=20261211-c2ac5f40` and `styles.css?v=20261211-c2ac5f40` (old).
+- PR #1 is still open (`mergeable_state: clean`, not merged), so none of this branch is live yet.
+- Live `/organization?tab=regional` in the logged-in tab: 10 section heads, **0** with `org-section-head--stack`, 18 sheet links; live CSS still has the `:has()` rules and none of `org-section-head--stack`, `has-position`, `modal.sheet`, `assign-row--dot`; live JS has no `closeDiscardConfirm`, `markFormDirty` or `has-position`. Live still matches the pre-PR behaviour.

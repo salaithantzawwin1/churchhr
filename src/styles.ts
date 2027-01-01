@@ -777,7 +777,6 @@ th.bar-col { width: 42%; }
   .tbl-wrap td.empty-state { text-align: left; }
   .form-grid { grid-template-columns: 1fr; gap: 12px; }
   .btn { min-height: 40px; }
-  .btn.sm { min-height: 34px; }
   .actions { gap: 8px; }
   /* Modal forms on a phone: a tighter rhythm keeps a four-field option sheet
      (label, state, township, church) plus its action bar in one view instead of
@@ -1764,15 +1763,17 @@ a.gap-tile:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px;
   display: flex; align-items: flex-start; justify-content: space-between;
   gap: 12px; flex-wrap: wrap; margin-bottom: 14px;
 }
-/* Section heads whose second item is a button, a filter form or a total:
-   the title stays on its own line and the action row centers under it,
-   instead of hugging the right edge. Title-only heads are unchanged. */
-.org-section-head:has(> .btn, > form, > .org-section-actions, > .org-all-coverage-total) {
+/* Section heads whose second item is a button, a filter form, an action row
+   or a total carry the class org-section-head--stack from the markup: the
+   title stays on its own line and the action row centers under it, instead of
+   hugging the right edge. An explicit class works in browsers without :has()
+   and keeps working when the markup changes. Title-only heads are unchanged. */
+.org-section-head--stack {
   flex-direction: column; align-items: stretch;
 }
-.org-section-head:has(> .btn) > .btn,
-.org-section-head:has(> form) > form,
-.org-section-head:has(> .org-all-coverage-total) > .org-all-coverage-total {
+.org-section-head--stack > .btn,
+.org-section-head--stack > form,
+.org-section-head--stack > .org-all-coverage-total {
   align-self: center;
 }
 .org-section-head h2 { margin: 0 0 2px; }
@@ -1790,7 +1791,10 @@ a.gap-tile:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px;
 .org-lead.org-vacant { border-style: dashed; }
 .org-departments { margin: 0 0 18px; }
 .org-dept-grid { margin-top: 0; }
-.org-section-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+/* A later div in a stacked head (if markup wraps an action) centers the same
+   way as .org-section-actions, instead of falling back to the left edge. */
+.org-section-actions,
+.org-section-head--stack > div:not(:first-child) { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
 /* Org main church card: the three header actions take the full head width
    on their own row and center (see .org-section-actions). */
 .org-main-church .org-section-actions { flex: 1 1 100%; }
@@ -2299,6 +2303,9 @@ table.list-tbl.ph-tbl { min-width: 0; }
 .cluster-modal-foot .modal-delete-blocked .btn { flex: 0 0 auto; }
 .cluster-modal-foot .modal-delete-blocked .modal-note { margin: 0; flex: 1 1 200px; min-width: 0; }
 .modal-confirm { margin-top: 4px; padding-top: 14px; border-top: 1px dashed var(--line); }
+/* A prompt appended after a form scrolls to the very end of the body; a little
+   bottom padding keeps its buttons off the card's bottom edge. */
+.modal-body > .modal-confirm { padding-bottom: 14px; }
 /* A remove prompt inserted under the holder row it belongs to: it spans the
    list row instead of splitting the holder grid into an extra column. */
 .region-holder-list .modal-confirm { grid-column: 1 / -1; margin-top: 0; padding-top: 10px; }
@@ -3192,9 +3199,9 @@ a.hc-cell-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 1
    almost the full height, the title bar loses its air, and the identity strip,
    the hint and the tab bar tighten up. The role chips run on one line and
    scroll sideways instead of wrapping to three, which was the tallest part. */
-.modal-card:has(.position-form) { max-height: calc(100dvh - 8px); }
-.modal-card:has(.position-form) .modal-head { padding: 5px 20px; }
-.modal-card:has(.position-form) .modal-head h3 { font-size: 16px; }
+.modal-card.has-position { max-height: calc(100dvh - 8px); }
+.modal-card.has-position .modal-head { padding: 5px 20px; }
+.modal-card.has-position .modal-head h3 { font-size: 16px; }
 .position-form .position-hero { padding: 7px 12px; margin-bottom: 6px; gap: 8px; }
 .position-form .position-role-chips {
   flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 4px; gap: 4px;
@@ -3244,7 +3251,7 @@ a.hc-cell-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 1
    last item in the form's flow, so the body reserves no space under it at any
    width: the old phone overhang only lined the bar up while the body scrolled,
    and a sheet too short to scroll showed a strip of card colour beneath it. */
-.modal-body:has(> .position-form form > .actions:last-child) { padding-bottom: 0; }
+.modal-card.has-position .modal-body { padding-bottom: 0; }
 /* The sheet's form is nested, so the rule that clears the form's own bottom
    margin under a sticky bar (it only matches a form that is a direct child of
    the body) missed it: the margin pushed the wrapper past the bar and left a
@@ -3559,6 +3566,9 @@ body { background: var(--bg); }
 .hh-card-actions .row-icon-actions .btn.icon-btn { flex: 0 0 36px; }
 .hh-card-actions .row-icon-actions form { flex: 0 0 auto; }
 @media (max-width: 640px) {
+  /* Small buttons (list rows, toolbars, head actions) take the normal phone
+     height for thumbs; the 44px icon buttons below are the same idea. */
+  .btn.sm { min-height: 40px; }
   .btn.icon-btn { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
   .row-icon-actions { gap: 8px; }
   .hh-card-actions .row-icon-actions .btn.icon-btn { flex: 0 0 44px; }
@@ -3772,7 +3782,7 @@ th { font-size: 13px; }
 /* Candidate rows: a status dot and the church badge carry the same reading as
    the current-team row. The radio stays in the DOM for selection and the
    keyboard; only its chrome is hidden. */
-.assign-row:has(.assign-dot) input[type="radio"] {
+.assign-row--dot input[type="radio"] {
   position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none;
 }
 .assign-badge {
@@ -3780,7 +3790,7 @@ th { font-size: 13px; }
   background: var(--chip-bg); color: var(--muted); font-size: 11px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.assign-row:has(input:checked) .assign-dot { background: var(--link); }
+.assign-row input:checked + .assign-dot { background: var(--link); }
 
 .assign-footer-priority { display: inline-flex; align-items: center; gap: 6px; }
 .assign-footer-priority .field-tip::after { left: 0; right: auto; }
@@ -3792,7 +3802,7 @@ th { font-size: 13px; }
 /* Phones: the team card stacks so the priority, Save and Delete share one full
    row, and the dialog becomes a bottom sheet. */
 @media (max-width: 480px) {
-  .modal:has(.modal-card.sheet) { align-items: flex-end; padding: 0; }
+  .modal.sheet { align-items: flex-end; padding: 0; }
   .modal-card.sheet {
     width: 100%; max-width: 100%; height: auto;
     max-height: calc(100dvh - 10px); border-radius: 14px 14px 0 0;
@@ -3842,7 +3852,7 @@ th { font-size: 13px; }
 /* The global 88dvh cap costs a short desktop window ~60px it needs for the
    list; on a phone the sheet is bottom-anchored and sizes to its content. */
 @media (max-height: 640px) and (min-width: 481px) {
-  .modal:has(.modal-card.sheet) { padding: 8px; }
+  .modal.sheet { padding: 8px; }
   .modal-card.sheet { height: calc(100dvh - 16px); max-height: none; }
 }
 

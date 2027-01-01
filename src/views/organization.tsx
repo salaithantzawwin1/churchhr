@@ -584,7 +584,7 @@ export function OrganizationPage(props: Common & {
 
   const renderDepartments = (depts: OrgDepartment[], churchScope: boolean, open = false) => (
           <section class="org-departments">
-            <div class="org-section-head">
+            <div class="org-section-head org-section-head--stack">
               <div>
                 <h2>{t("org.departments")}</h2>
                 <p class="muted small">{t("org.departmentsHint")}</p>
@@ -1129,7 +1129,7 @@ export function OrganizationPage(props: Common & {
       {tab === "all" ? (
         <div class="org-all">
           <section class="card org-all-main">
-            <div class="org-section-head">
+            <div class="org-section-head org-section-head--stack">
               <div>
                 <h2>{t("org.mainChurch")}</h2>
                 <p class="muted small">{mainChurch ? t("org.allMainHint") : t("org.allNoMainChurch")}</p>
@@ -1168,7 +1168,7 @@ export function OrganizationPage(props: Common & {
 
           <div class="org-all-grid">
             <section class="card org-all-panel">
-              <div class="org-section-head">
+              <div class="org-section-head org-section-head--stack">
                 <div>
                   <h2>{t("org.allRegionalOversight")}</h2>
                   <p class="muted small">{t("org.allRegionalOversightHint")}</p>
@@ -1208,7 +1208,7 @@ export function OrganizationPage(props: Common & {
             </section>
 
             <section class="card org-all-panel">
-              <div class="org-section-head">
+              <div class="org-section-head org-section-head--stack">
                 <div>
                   <h2>{t("org.allCoverage")}</h2>
                   <p class="muted small">{t("org.allCoverageHint")}</p>
@@ -1289,7 +1289,7 @@ export function OrganizationPage(props: Common & {
 
         <>
           <section class="card org-chart">
-            <div class="org-section-head">
+            <div class="org-section-head org-section-head--stack">
               <div>
                 <h2>{t("org.churchLeadership")}</h2>
                 <p class="muted small">{t("org.churchLeadershipHint")}</p>
@@ -1437,7 +1437,7 @@ export function OrganizationPage(props: Common & {
           const regionHref = `/organization?tab=regional${mainRegion ? `&region=${mainRegion.id}` : ""}`;
           return (
             <section class="card org-chart org-main-church">
-              <div class="org-section-head">
+              <div class="org-section-head org-section-head--stack">
                 <div>
                   <h2>{regionalChurchName(church, L)}</h2>
                   <p class="muted small">
@@ -1525,7 +1525,7 @@ export function OrganizationPage(props: Common & {
       ) : tab === "regional" ? (
         <>
           <section class="org-departments">
-            <div class="org-section-head">
+            <div class="org-section-head org-section-head--stack">
               <div>
                 <h2>{t("org.regionalTitle")}</h2>
                 <p class="muted small">{t("org.regionalIntro")}</p>
@@ -1730,7 +1730,7 @@ export function OrganizationPage(props: Common & {
         </>
       ) : tab === "family-groups" ? (
         <section class="org-departments">
-          <div class="org-section-head">
+          <div class="org-section-head org-section-head--stack">
             <div>
               <h2>{t("org.fgTitle")}</h2>
               <p class="muted small">{t("org.fgIntro")}</p>
@@ -1811,7 +1811,7 @@ export function OrganizationPage(props: Common & {
         </div>
       ) : (
         <section class="card org-chart org-flow">
-          <div class="org-section-head">
+          <div class="org-section-head org-section-head--stack">
             <div>
               <h2>{t("org.homeCellLeadership")}</h2>
               <p class="muted small">{t("org.homeCellFlowHint")}</p>
