@@ -193,19 +193,33 @@ export function MembersListPage(props: ListProps) {
   };
   // The chip itself is the way in: clicking a member's position opens the same
   // dialog on the tab that holds it, so no separate Change link is needed.
-  const roleBadges = (csv: string | null | undefined, edit?: { memberId: number }) =>
-    roleEntries(csv).map(({ code, label }) => edit ? (
-      <a
-        class="badge position position-edit-badge js-edit-modal"
-        href={positionHref(edit.memberId, code)}
-        data-modal-title={t("org.assignTitle")}
-        data-modal-size="md"
-        title={`${t("org.changePosition")}: ${label}`}
-        aria-label={`${t("org.changePosition")}: ${label}`}
-      >{label}</a>
-    ) : (
-      <span class="badge position">{label}</span>
-    ));
+  // Two chips show in full; the rest fold into one +N chip whose tooltip names
+  // them, so a member with four roles no longer makes the table row very tall.
+  const ROLE_CHIPS_SHOWN = 2;
+  const roleBadges = (csv: string | null | undefined, edit?: { memberId: number }) => {
+    const entries = roleEntries(csv);
+    const rest = entries.slice(ROLE_CHIPS_SHOWN);
+    const restLabels = rest.map((r) => r.label).join(", ");
+    return (
+      <>
+        {entries.slice(0, ROLE_CHIPS_SHOWN).map(({ code, label }) => edit ? (
+          <a
+            class="badge position position-edit-badge js-edit-modal"
+            href={positionHref(edit.memberId, code)}
+            data-modal-title={t("org.assignTitle")}
+            data-modal-size="md"
+            title={`${t("org.changePosition")}: ${label}`}
+            aria-label={`${t("org.changePosition")}: ${label}`}
+          >{label}</a>
+        ) : (
+          <span class="badge position">{label}</span>
+        ))}
+        {rest.length > 0 && (
+          <span class="badge position position-more" title={restLabels} aria-label={`+${rest.length}: ${restLabels}`}>+{rest.length}</span>
+        )}
+      </>
+    );
+  };
   const filtered = hasFilters(f);
   /** Current list query, used to build "remove this filter" links. */
   const activeParams = {
