@@ -1263,15 +1263,27 @@ a.attention-tile:focus-visible { outline: 2px solid var(--brand); outline-offset
 .kpi.hero .ico { background: var(--chip-brand-bg); color: var(--link); }
 .kpi.hero .k-pct { background: var(--chip-bg); color: var(--ink); font-weight: 600; }
 .kpi.hero .k-lbl { color: var(--muted); }
+a.kpi { color: inherit; text-decoration: none; }
+a.kpi:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) {
   .kpi { transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease; }
-  .kpi:hover { transform: translateY(-2px); border-color: var(--line-strong); box-shadow: var(--hover-shadow); }
-  .kpi.hero:hover { box-shadow: var(--hover-shadow); }
+  a.kpi:hover { transform: translateY(-2px); border-color: var(--line-strong); box-shadow: var(--hover-shadow); }
+  a.kpi.hero:hover { box-shadow: var(--hover-shadow); }
 }
 
-/* Paired cards share a row height: the region list and the gender panel line up
-   as two equal-height panels. */
-.dash-cols { display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; align-items: start; margin-bottom: 14px; }
+/* Bento grid: phones/tablets keep the original row order (State, Gender, Age,
+   Recent); desktop (≥1181px) groups State+Age on the left and Gender+Recent
+   on the right so the columns pack without a blank row gap. */
+.dash-bento { display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; align-items: start; margin-bottom: 14px; }
+.dash-bento > .bento-col { display: contents; }
+.dash-bento .dash-state { order: 1; }
+.dash-bento .dash-gender { order: 2; }
+.dash-bento .dash-age { order: 3; }
+.dash-bento .dash-recent { order: 4; }
+@media (min-width: 1181px) {
+  .dash-bento > .bento-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .dash-bento .dash-card { order: initial; }
+}
 .dash-card { margin: 0; padding: 16px 18px; border-radius: var(--radius-lg); display: flex; flex-direction: column; min-width: 0; }
 /* The reports card sits directly under the incomplete-records card, outside the
    .dash-cols grid. Without its own top margin the two borders touched and the
@@ -1474,7 +1486,7 @@ a.gap-tile:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px;
 .recent-list .rn a { padding: 5px 0; margin: -5px 0; }
 
 @media (max-width: 900px) {
-  .dash-cols { grid-template-columns: 1fr; }
+  .dash-bento { grid-template-columns: 1fr; }
   .donut-wrap { justify-content: center; }
 }
 @media (max-width: 640px) {
@@ -3526,6 +3538,11 @@ body { background: var(--bg); }
 @media (min-width: 1280px) {
   .container { max-width: 1480px; }
   .container:has(.tbl-wrap) { max-width: 1600px; }
+}
+/* Desktop dashboard: cap the page so KPI cards and bars do not stretch across
+   a 1600px window; tablets keep their existing width. */
+@media (min-width: 1181px) {
+  .container:has(.dash-head) { max-width: 1320px; }
 }
 /* 1280–1400px laptops: the member list's role column held several badge rows
    on one line and made the table wider than the viewport. Let those badges

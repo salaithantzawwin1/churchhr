@@ -435,3 +435,18 @@ Browser check (local `wrangler dev`, `1.28.183`, 320/360/390/768/1440px, MM/EN/K
 - Links `/members?missing=family_group&status=active`, `/members/new`, `/reports?status=submitted` all return 200.
 - Checks: `tsc`, `node --check public/app.js`, i18n keys + asset tests 10/10, `test/authz.test.ts` 48/48.
 - Not exercised with live data: the pending-reports > 0 tile (local data has no pending reports) and an empty-registry dashboard.
+
+### Desktop dashboard: width cap, bento columns, clickable KPIs (2027-01-02, `1.28.184`)
+
+Desktop (≥1181px) only; tablet/mobile layout is unchanged.
+- `.container:has(.dash-head)` is capped at 1320px, overriding the wide 1480/1600px table rule so the dashboard does not stretch across a 1600px window.
+- The two `.dash-cols` rows became one `.dash-bento`: State/Region + Age groups in the left column, Gender + Recently added in the right column. On ≤1180px the columns flatten (`display: contents`) and keep the original order State → Gender → Age → Recent (two rows on 901–1180px, one column ≤900px), so tablet layout is unchanged.
+- KPI cards are now links when the viewer has `members.view`: Total → `/members`, Active/Moved/Inactive → `/members?status=…`. Without permission they stay plain cards, and the hover lift applies only to linked cards.
+- Version `1.28.184`.
+
+Browser check (local `wrangler dev`, 1600/1440/1366/1024/820/768/390/320px × MM/EN/KR):
+- At ≥1181px: container 1320px centered; State and Age share the left column (14px gap); Gender and Recently added share the right column; no overlap, clipping or sideways scroll.
+- 1024px keeps the two-row pairing; 768/390/320 keep the single-column order.
+- All 4 KPIs are anchors with the expected hrefs; `/members` and the three status links return 200.
+- Light theme checked at 1600/1440/1024; dark theme at 390.
+- Checks: `tsc`, `node --check public/app.js`, i18n/asset/authz tests 58/58.
