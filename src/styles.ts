@@ -1271,18 +1271,17 @@ a.kpi:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   a.kpi.hero:hover { box-shadow: var(--hover-shadow); }
 }
 
-/* Bento grid: phones/tablets keep the original row order (State, Gender, Age,
-   Recent); desktop (≥1181px) groups State+Age on the left and Gender+Recent
-   on the right so the columns pack without a blank row gap. */
+/* Bento grid: two DOM variants keep DOM order equal to the visible order at
+   every width. Phones/tablets show the row-major variant (State, Gender, Age,
+   Recent); desktop (≥1181px) shows the column variant (State+Age left,
+   Gender+Recent right). No CSS order property is used, so keyboard and
+   screen-reader order match what is on screen. */
 .dash-bento { display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; align-items: start; margin-bottom: 14px; }
-.dash-bento > .bento-col { display: contents; }
-.dash-bento .dash-state { order: 1; }
-.dash-bento .dash-gender { order: 2; }
-.dash-bento .dash-age { order: 3; }
-.dash-bento .dash-recent { order: 4; }
+.dash-bento > .bento-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.dash-bento-cols { display: none; }
 @media (min-width: 1181px) {
-  .dash-bento > .bento-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-  .dash-bento .dash-card { order: initial; }
+  .dash-bento-rows { display: none; }
+  .dash-bento-cols { display: grid; }
 }
 .dash-card { margin: 0; padding: 16px 18px; border-radius: var(--radius-lg); display: flex; flex-direction: column; min-width: 0; }
 /* The reports card sits directly under the incomplete-records card, outside the
