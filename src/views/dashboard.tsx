@@ -131,9 +131,8 @@ export function DashboardPage(props: {
     chips.push({ key: "township", label: data.filters.township, href: withoutFilter("township") });
   }
 
-  /** The four dashboard cards are rendered twice: once in row-major order for
-   *  phones/tablets, once in column groups for desktop. Only one variant is
-   *  visible at a time, so DOM order always equals the visual order. */
+  /** The four dashboard cards, rendered in row-major order (State, Gender,
+   *  Age, Recently added) so DOM order equals the visible order at every width. */
   const stateCard = () => (
     <section class="card dash-card dash-state">
       <div class="dc-head">
@@ -490,22 +489,11 @@ export function DashboardPage(props: {
         </Kpi>
       </div>
 
-      <div class="dash-bento dash-bento-rows">
+      <div class="dash-bento">
         {stateCard()}
         {genderCard()}
         {ageCard()}
         {recentCard()}
-      </div>
-
-      <div class="dash-bento dash-bento-cols">
-        <div class="bento-col">
-          {stateCard()}
-          {ageCard()}
-        </div>
-        <div class="bento-col">
-          {genderCard()}
-          {recentCard()}
-        </div>
       </div>
 
       {/* Deploy/schema status lives in the footer of this page (moved out of

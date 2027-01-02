@@ -1271,17 +1271,16 @@ a.kpi:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   a.kpi.hero:hover { box-shadow: var(--hover-shadow); }
 }
 
-/* Bento grid: two DOM variants keep DOM order equal to the visible order at
-   every width. Phones/tablets show the row-major variant (State, Gender, Age,
-   Recent); desktop (≥1181px) shows the column variant (State+Age left,
-   Gender+Recent right). No CSS order property is used, so keyboard and
-   screen-reader order match what is on screen. */
+/* Dashboard cards share one row-major grid: State + Gender on the first row,
+   Age groups + Recently added on the second. DOM order matches the visible
+   order at every width (no CSS order property). On desktop each row pair
+   stretches to one height, so State/Region lines up with Male / Female and
+   Age groups starts on the same row as Recently added. Tablet and mobile keep
+   their own spacing. */
 .dash-bento { display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; align-items: start; margin-bottom: 14px; }
-.dash-bento > .bento-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.dash-bento-cols { display: none; }
 @media (min-width: 1181px) {
-  .dash-bento-rows { display: none; }
-  .dash-bento-cols { display: grid; }
+  .dash-bento { align-items: stretch; }
+  .dash-bento .dash-state .rank-list { flex: 1 1 auto; justify-content: center; }
 }
 .dash-card { margin: 0; padding: 16px 18px; border-radius: var(--radius-lg); display: flex; flex-direction: column; min-width: 0; }
 /* The reports card sits directly under the incomplete-records card, outside the
