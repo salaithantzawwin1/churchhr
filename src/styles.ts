@@ -4785,5 +4785,27 @@ html.is-navigating, html.is-navigating body { cursor: progress; }
   .hh-list-actions { gap: 6px; }
   .hh-list-actions .btn { padding-left: 10px; padding-right: 10px; font-size: 12.5px; }
   .hh-list-actions .hh-view-toggle button { padding-left: 8px; padding-right: 8px; font-size: 12px; }
+  /* At 320px these rows wrap instead of scrolling sideways: the top nav,
+     the reports range chips, the options tab strip and any position/modal
+     tab strip. */
+  .topbar nav { flex-wrap: wrap; overflow-x: visible; }
+  .page-toolbar .tabs { flex-wrap: wrap; overflow-x: visible; }
+  .reports-filter .reports-chip-row { flex-wrap: wrap; overflow: visible; }
+  .reports-filter .reports-tabs,
+  .reports-filter .reports-quick {
+    flex: 0 1 auto; min-width: 0; max-width: 100%; flex-wrap: wrap;
+  }
+  .reports-filter .reports-quick { gap: 6px; }
+  .reports-filter .reports-quick .quick-chip {
+    margin-left: 0; border-radius: 999px;
+  }
+  .position-tabs { flex-wrap: wrap; overflow-x: visible; }
+  .position-tab { flex: 1 1 auto; min-width: 0; white-space: normal; }
+  /* A sticky save bar can cover the last fields at 320px when a translated
+     label wraps. Keep the bar in the flow there so it cannot overlap them. */
+  .modal-body form > .actions:last-child,
+  .modal-card.sheet .modal-body form > .actions:last-child {
+    position: static;
+  }
 }
 `; // end of stylesheet

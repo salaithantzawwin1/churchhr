@@ -388,3 +388,17 @@ Browser check (local `wrangler dev`, version `1.28.180`, admin session):
   viewport overflow.
 - Test churches/families/members were removed again after the checks; local
   dev server stopped.
+
+### 320px wrap instead of sideways scroll (2027-01-02, `1.28.181`)
+
+At ≤360px:
+- Top navigation no longer scrolls sideways; items wrap.
+- `/admin/options` and other `.page-toolbar .tabs` wrap; `.position-tabs` (member position sheet and modal tabs) wrap instead of scrolling.
+- `/reports` chip row wraps: `.reports-tabs` and `.reports-quick` get `flex: 0 1 auto; max-width: 100%` and wrap, quick chips use a normal pill radius and no negative margin.
+- Modal sticky save bars become `position: static` at ≤360px so they cannot overlap the last fields/buttons when a translated label wraps.
+
+Browser check (local `wrangler dev`, version `1.28.181`, 320px, MM/EN/KR):
+- 28 pages × 3 languages: zero page-level horizontal scroll, zero sideways scroll on `.topbar nav` and `.page-toolbar .tabs`, zero overlapping/clipped/off-viewport controls.
+- `/reports` in MM/EN/KR: chip row `scrollWidth == clientWidth` (262/262), no overlapping or clipped chips; row wraps (height 192px MM/EN, 148px KR).
+- Modals (pastors, departments, clusters, positions, households, users, roles, members) × 3 languages: no overlapping/clipped/off-viewport modal buttons; `.position-tabs` no longer scrolls. Found and fixed: in the Burmese Add User modal, the sticky save bar covered the Generate button at 320px; the static bar removes the overlap.
+- `tsc`, `node --check public/app.js`, asset tests 6/6 pass.
