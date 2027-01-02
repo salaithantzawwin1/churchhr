@@ -4785,10 +4785,13 @@ html.is-navigating, html.is-navigating body { cursor: progress; }
   .hh-list-actions { gap: 6px; }
   .hh-list-actions .btn { padding-left: 10px; padding-right: 10px; font-size: 12.5px; }
   .hh-list-actions .hh-view-toggle button { padding-left: 8px; padding-right: 8px; font-size: 12px; }
-  /* At 320px these rows wrap instead of scrolling sideways: the top nav,
-     the reports range chips, the options tab strip and any position/modal
-     tab strip. */
-  .topbar nav { flex-wrap: wrap; overflow-x: visible; }
+}
+/* Phones up to 420px: these rows wrap instead of scrolling sideways — the top
+   nav, the reports range chips, the options tab strip and any position/modal
+   tab strip. The sticky save bar stays in the flow so it cannot cover the last
+   fields when a translated label wraps. */
+@media (max-width: 420px) {
+  .topbar nav { flex-wrap: wrap; overflow-x: visible; overflow-y: visible; }
   .page-toolbar .tabs { flex-wrap: wrap; overflow-x: visible; }
   .reports-filter .reports-chip-row { flex-wrap: wrap; overflow: visible; }
   .reports-filter .reports-tabs,
@@ -4801,8 +4804,6 @@ html.is-navigating, html.is-navigating body { cursor: progress; }
   }
   .position-tabs { flex-wrap: wrap; overflow-x: visible; }
   .position-tab { flex: 1 1 auto; min-width: 0; white-space: normal; }
-  /* A sticky save bar can cover the last fields at 320px when a translated
-     label wraps. Keep the bar in the flow there so it cannot overlap them. */
   .modal-body form > .actions:last-child,
   .modal-card.sheet .modal-body form > .actions:last-child {
     position: static;

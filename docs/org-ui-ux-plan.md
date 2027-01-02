@@ -402,3 +402,13 @@ Browser check (local `wrangler dev`, version `1.28.181`, 320px, MM/EN/KR):
 - `/reports` in MM/EN/KR: chip row `scrollWidth == clientWidth` (262/262), no overlapping or clipped chips; row wraps (height 192px MM/EN, 148px KR).
 - Modals (pastors, departments, clusters, positions, households, users, roles, members) × 3 languages: no overlapping/clipped/off-viewport modal buttons; `.position-tabs` no longer scrolls. Found and fixed: in the Burmese Add User modal, the sticky save bar covered the Generate button at 320px; the static bar removes the overlap.
 - `tsc`, `node --check public/app.js`, asset tests 6/6 pass.
+
+### Wrap up to 420px: 360px and 390px check (2027-01-02, `1.28.182`)
+
+The wrap rules from `1.28.181` were limited to ≤360px. A check at 390px found that the top nav (overridden by the ≤900px rule), the `/admin/options` tab strip and the `/reports` quick-range chips still scrolled sideways. The wrap rules (top nav, `.page-toolbar .tabs`, reports chip row, `.position-tabs`, and static modal save bar) now apply up to 420px, so both 360px and 390px wrap like 320px. The ≤360px block keeps only the tighter spacing.
+
+Check (local `wrangler dev`, version `1.28.182`, 360px and 390px, MM/EN/KR):
+- 7 pages (home, members, organization, reports, admin options, pastors, admin users) × 2 widths × 3 languages: no page overflow, no sideways scroll on nav / toolbar tabs / reports chip row, no overlapping, clipped or off-viewport controls.
+- 8 modal pages × 2 widths × 3 languages: `.position-tabs` wrap without scrolling; no overlapping, clipped or off-viewport modal buttons.
+- 320px spot check on `/reports` and the Add User modal (3 languages) still passes.
+- `tsc`, `node --check public/app.js`, asset tests 6/6 pass.
