@@ -315,3 +315,21 @@ Browser check (2027-01-02, local `wrangler dev --port 3002 --local`, version `1.
   member label, pressed Enter. Selected `Kyaw Htike · M003` (value 3), list
   closed, modal stayed open. Pass.
 - Test pastors were deleted after the checks; the local dev server was stopped.
+
+### Reports filter `data-remember` fix (2027-01-02, `1.28.178`)
+
+Problem: `data-remember` was on `<form class="filters reports-filter">`, but
+`initFilterBoxes` reads it from `details.filter-box`. The reports panel was
+therefore never remembered.
+
+Fix: moved `data-remember` to `<details class="filter-box reports-filter-box">`
+(the same place as the members filter). `data-auto-submit` stays on the form.
+
+Browser check (local `wrangler dev --port 3002 --local`, version `1.28.178`,
+admin session; the preview browser resets to 500px on reload, so desktop was
+checked by overriding only the `max-width: 640px` media query in a second page):
+- Mobile (500px), no saved value: panel closed on load (`open=false`). Pass.
+- Mobile, click open: `open=true`, saved `"0"`; reload stays open. Pass.
+- Mobile, click close: `open=false`, saved `"1"`; reload stays closed. Pass.
+- Desktop media query false, no saved value: panel open on load (`open=true`). Pass.
+- Desktop, close: saved `"1"`; reload stays closed. Pass.
