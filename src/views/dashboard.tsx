@@ -18,7 +18,24 @@ const ICONS: Record<string, any> = {
   check: [<circle cx="12" cy="12" r="9" />, <path d="m8.3 12.4 2.5 2.5 4.9-5.4" />],
   out: [<circle cx="12" cy="12" r="9" />, <path d="M7.5 12h8.5" />, <path d="m12.8 8.7 3.3 3.3-3.3 3.3" />],
   pause: [<circle cx="12" cy="12" r="9" />, <path d="M8.7 12h6.6" />],
-
+  alert: [
+    <path d="M10.3 4.2 2.9 17a2 2 0 0 0 1.7 3h14.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0Z" />,
+    <path d="M12 9v4" />,
+    <path d="M12 16.5h.01" />,
+  ],
+  report: [
+    <rect x="5" y="4" width="14" height="17" rx="2" />,
+    <path d="M9 4V2.8h6V4" />,
+    <path d="M8.5 10h7" />,
+    <path d="M8.5 14h7" />,
+    <path d="M8.5 18h4" />,
+  ],
+  plus: [
+    <circle cx="9" cy="8" r="3.5" />,
+    <path d="M2.5 19.5a6.5 6.5 0 0 1 13 0" />,
+    <path d="M19 8v6" />,
+    <path d="M16 11h6" />,
+  ],
 };
 
 function Ico(props: { name: string; tone?: string }) {
@@ -73,6 +90,12 @@ export function DashboardPage(props: {
     { key: "dob", label: t("dash.gapDob"), n: data.gaps.dob },
   ];
   const gapTotal = gapItems.reduce((sum, g) => sum + g.n, 0);
+  const gapTop = [...gapItems].sort((a, b) => b.n - a.n)[0];
+  const incompleteMembers = data.gaps.members;
+  const pendingReports = data.reports.totals.pending;
+  const canCreate = perms.has("members.create");
+  const canReviewReports = perms.has("reports.view");
+  const hasAttention = canView || canReviewReports || canCreate;
   const scopeLabel = data.scopeAll ? t("dash.allStates") : `${pluralLabel(t, "dash.stateScope", data.stateCount)}`;
   const genderLabels: Record<string, string> =
     (lang ?? "en") === "mm" ? GENDERS : (lang ?? "en") === "kr" ? GENDERS_KR : GENDERS_EN;
@@ -161,6 +184,64 @@ export function DashboardPage(props: {
         </div>
       )}
 
+      {hasAttention && (
+        <section class="attention-strip" aria-labelledby="attention-title">
+          <h2 id="attention-title" class="attention-title">{t("dash.attention")}</h2>
+          <div class="attention-grid">
+            {canView && (gapTotal > 0 && gapTop ? (
+              <a class="attention-tile warn" href={`/members${qs({ missing: gapTop.key, status: "active" })}`}>
+                <span class="at-ico"><Ico name="alert" /></span>
+                <span class="at-body">
+                  <span class="at-title">{t("dash.attentionGaps")}</span>
+                  <span class="at-meta">{gapTop.label}</span>
+                </span>
+                <span class="at-n">{incompleteMembers}</span>
+                <span class="at-arrow" aria-hidden="true">→</span>
+              </a>
+            ) : (
+              <div class="attention-tile ok">
+                <span class="at-ico"><Ico name="check" /></span>
+                <span class="at-body">
+                  <span class="at-title">{t("dash.attentionGaps")}</span>
+                  <span class="at-meta">{t("dash.gapsDone")}</span>
+                </span>
+                <span class="at-n">0</span>
+              </div>
+            ))}
+            {canReviewReports && (pendingReports > 0 ? (
+              <a class="attention-tile info" href={`/reports${qs({ status: "submitted" })}`}>
+                <span class="at-ico"><Ico name="report" /></span>
+                <span class="at-body">
+                  <span class="at-title">{t("dash.attentionReports")}</span>
+                  <span class="at-meta">{t("dash.attentionReportsMeta")}</span>
+                </span>
+                <span class="at-n">{pendingReports}</span>
+                <span class="at-arrow" aria-hidden="true">→</span>
+              </a>
+            ) : (
+              <div class="attention-tile ok">
+                <span class="at-ico"><Ico name="check" /></span>
+                <span class="at-body">
+                  <span class="at-title">{t("dash.attentionReports")}</span>
+                  <span class="at-meta">{t("dash.attentionReportsDone")}</span>
+                </span>
+                <span class="at-n">0</span>
+              </div>
+            ))}
+            {canCreate && (
+              <a class="attention-tile add" href="/members/new">
+                <span class="at-ico"><Ico name="plus" /></span>
+                <span class="at-body">
+                  <span class="at-title">{t("dash.attentionAdd")}</span>
+                  <span class="at-meta">{t("dash.attentionAddMeta")}</span>
+                </span>
+                <span class="at-arrow" aria-hidden="true">→</span>
+              </a>
+            )}
+          </div>
+        </section>
+      )}
+
       <div class="dash-kpis">
         <div class="kpi hero">
           <div class="k-top">
@@ -208,7 +289,7 @@ export function DashboardPage(props: {
           {byState.length === 0 ? (
             <p class="muted small">{t("dash.none")}</p>
           ) : (
-            <ol class="rank-list" tabindex={0} aria-label={t("dash.state")}>
+            <ol class="rank-list" aria-label={t("dash.state")}>
               {topStates.map((r, i) => (
                 <li class="rank-row">
                   <span class="rk">{i + 1}</span>
@@ -316,76 +397,6 @@ export function DashboardPage(props: {
         </section>
       </div>
 
-      {canView && (
-        <section class="card dash-card gap-card">
-          <div class="dc-head">
-            <h2>{t("dash.gapsTitle")}</h2>
-            <span class="muted small">{t("dash.gapsHint")}</span>
-          </div>
-          {gapTotal === 0 ? (
-            <p class="muted small">{t("dash.gapsDone")}</p>
-          ) : (
-            <div class="gap-grid">
-              {gapItems.map((g) => (
-                <a class="gap-tile" href={`/members${qs({ missing: g.key, status: "active" })}`}>
-                  <span class="gap-n">{g.n}</span>
-                  <span class="gap-l">{g.label}</span>
-                </a>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
-
-      {perms.has("reports.view") && (
-        <section class="card dash-card rep-card">
-          <div class="dc-head">
-            <h2>{t("dash.reports")}</h2>
-            <a href="/reports">{t("dash.viewAll")} →</a>
-          </div>
-          <div class="rep-sum">
-            <div>
-              <div class="n">{data.reports.totals.submitted}</div>
-              <div class="t">{t("dash.repSubmitted")}</div>
-            </div>
-            <div class="ok">
-              <div class="n">{data.reports.totals.reviewed}</div>
-              <div class="t">{t("dash.repReviewed")}</div>
-            </div>
-            <div class="warn">
-              <div class="n">{data.reports.totals.pending}</div>
-              <div class="t">{t("dash.repPending")}</div>
-            </div>
-          </div>
-          {data.reports.byState.length === 0 ? (
-            <p class="muted small">{t("dash.repEmpty")}</p>
-          ) : (
-            <div class="tbl-wrap rep-tbl-wrap">
-              <table class="list-tbl dash-rep-tbl">
-                <thead>
-                  <tr>
-                    <th>{t("dash.repState")}</th>
-                    <th class="num">{t("dash.repSubmitted")}</th>
-                    <th class="num">{t("dash.repReviewed")}</th>
-                    <th class="num">{t("dash.repPending")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.reports.byState.map((r) => (
-                    <tr>
-                      <td class="dash-rep-state">{stateName(r)}</td>
-                      <td class="num" data-label={t("dash.repSubmitted")}>{r.submitted}</td>
-                      <td class="num" data-label={t("dash.repReviewed")}>{r.reviewed}</td>
-                      <td class="num" data-label={t("dash.repPending")}>{r.pending}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-      )}
-
       <div class="dash-cols">
         <section class="card dash-card">
           <div class="dc-head">
@@ -466,6 +477,55 @@ export function DashboardPage(props: {
 
       {/* Deploy/schema status lives in the footer of this page (moved out of
           the h1); still links to the public probe. */}
+      {perms.has("reports.view") && (
+        <section class="card dash-card rep-card">
+          <div class="dc-head">
+            <h2>{t("dash.reports")}</h2>
+            <a href="/reports">{t("dash.viewAll")} →</a>
+          </div>
+          <div class="rep-sum">
+            <div>
+              <div class="n">{data.reports.totals.submitted}</div>
+              <div class="t">{t("dash.repSubmitted")}</div>
+            </div>
+            <div class="ok">
+              <div class="n">{data.reports.totals.reviewed}</div>
+              <div class="t">{t("dash.repReviewed")}</div>
+            </div>
+            <div class="warn">
+              <div class="n">{data.reports.totals.pending}</div>
+              <div class="t">{t("dash.repPending")}</div>
+            </div>
+          </div>
+          {data.reports.byState.length === 0 ? (
+            <p class="muted small">{t("dash.repEmpty")}</p>
+          ) : (
+            <div class="tbl-wrap rep-tbl-wrap">
+              <table class="list-tbl dash-rep-tbl">
+                <thead>
+                  <tr>
+                    <th>{t("dash.repState")}</th>
+                    <th class="num">{t("dash.repSubmitted")}</th>
+                    <th class="num">{t("dash.repReviewed")}</th>
+                    <th class="num">{t("dash.repPending")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.reports.byState.map((r) => (
+                    <tr>
+                      <td class="dash-rep-state">{stateName(r)}</td>
+                      <td class="num" data-label={t("dash.repSubmitted")}>{r.submitted}</td>
+                      <td class="num" data-label={t("dash.repReviewed")}>{r.reviewed}</td>
+                      <td class="num" data-label={t("dash.repPending")}>{r.pending}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+
       <div class="dash-foot">
         <a
           class={`health-chip ${health.ok ? "ok" : "err"}`}

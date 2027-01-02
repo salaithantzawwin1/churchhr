@@ -1025,7 +1025,7 @@ th.bar-col { width: 42%; }
 .edit-pair .k { display: block; font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .edit-pair .report-body { font-size: 13.5px; }
 /* Dashboard daily-report summary: three compact counters above the state table. */
-.rep-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.rep-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
 .rep-sum > div { background: var(--chip-bg); border-radius: var(--radius); padding: 10px 12px; }
 .rep-sum .n { font-size: 22px; font-weight: 700; line-height: 1.15; }
 .rep-sum .t { font-size: 12.5px; color: var(--muted); }
@@ -1042,8 +1042,8 @@ td.empty-state .small { margin-top: 4px; }
 /* Deploy/schema status chip (dashboard footer now; links to /healthz). */
 .health-chip {
   display: inline-flex; align-items: center; gap: 6px;
-  padding: 2px 9px; border-radius: 999px; border: 1px solid transparent;
-  font-size: 11.5px; font-weight: 600; line-height: 1.7; white-space: nowrap;
+  padding: 5px 10px; border-radius: 999px; border: 1px solid transparent;
+  font-size: 12px; font-weight: 600; line-height: 1.6; white-space: nowrap;
   text-decoration: none;
 }
 .dash-foot { margin-top: 6px; }
@@ -1052,6 +1052,37 @@ td.empty-state .small { margin-top: 4px; }
 .health-chip:hover { filter: brightness(1.04); }
 .health-chip .hc-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
 .health-chip .hc-ver { font-weight: 400; opacity: .78; font-variant-numeric: tabular-nums; }
+
+/* Needs attention: actionable tiles above the KPI row. */
+.attention-strip { margin: 0 0 14px; }
+.attention-title { margin: 0 0 8px; font-size: 15px; }
+.attention-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.attention-tile {
+  display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 56px;
+  box-sizing: border-box; padding: 11px 12px;
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--card); color: var(--ink); text-decoration: none;
+}
+a.attention-tile:hover { border-color: var(--line-strong); background: var(--chip-bg); }
+a.attention-tile:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.attention-tile .at-ico {
+  width: 32px; height: 32px; border-radius: var(--radius-sm); flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--chip-bg); color: var(--muted);
+}
+.attention-tile .at-ico .ico { display: inline-flex; align-items: center; justify-content: center; }
+.attention-tile .at-ico svg { width: 17px; height: 17px; }
+.attention-tile.warn .at-ico { background: var(--warn-bg); color: var(--warn-ink); }
+.attention-tile.info .at-ico,
+.attention-tile.add .at-ico { background: var(--chip-brand-bg); color: var(--link); }
+.attention-tile.ok .at-ico { background: var(--ok-bg); color: var(--ok-ink); }
+.attention-tile .at-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.attention-tile .at-title { font-size: 13px; font-weight: 600; line-height: 1.35; }
+.attention-tile .at-meta { font-size: 12px; color: var(--muted); line-height: 1.35; overflow-wrap: anywhere; }
+.attention-tile .at-n { flex: none; font-size: 20px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.attention-tile .at-arrow { flex: none; color: var(--link); font-size: 14px; }
+.attention-tile.ok .at-n { color: var(--ok-ink); }
+.attention-tile.warn .at-n { color: var(--warn-ink); }
 
 /* Compact filter toolbar shared by the dashboard and the members list. Selects
    auto-submit and the active choices are echoed as removable chips below. */
@@ -1212,7 +1243,7 @@ td.empty-state .small { margin-top: 4px; }
 .kpi.warn .ico { background: var(--warn-bg); }
 .kpi.err .ico { background: var(--err-bg); }
 .kpi .k-pct {
-  font-size: 11.5px; font-weight: 600; color: var(--muted); white-space: nowrap;
+  font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap;
   background: var(--chip-bg); border-radius: 999px; padding: 2px 8px;
   max-width: 60%; overflow: hidden; text-overflow: ellipsis;
 }
@@ -1240,7 +1271,7 @@ td.empty-state .small { margin-top: 4px; }
 
 /* Paired cards share a row height: the region list and the gender panel line up
    as two equal-height panels. */
-.dash-cols { display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; align-items: stretch; margin-bottom: 14px; }
+.dash-cols { display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; align-items: start; margin-bottom: 14px; }
 .dash-card { margin: 0; padding: 16px 18px; border-radius: var(--radius-lg); display: flex; flex-direction: column; min-width: 0; }
 /* The reports card sits directly under the incomplete-records card, outside the
    .dash-cols grid. Without its own top margin the two borders touched and the
@@ -1248,7 +1279,10 @@ td.empty-state .small { margin-top: 4px; }
 .dash-card.rep-card { margin: 14px 0; }
 .dash-card .dc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .dash-card .dc-head h2 { margin: 0; font-size: 15px; }
-.dash-card .dc-head a { font-size: 12.5px; text-decoration: none; white-space: nowrap; }
+.dash-card .dc-head a {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 0 4px; margin: -8px -4px;
+  font-size: 12.5px; text-decoration: none; white-space: nowrap;
+}
 
 /* ranked state/region list: the five busiest regions; /regions has the rest. */
 .rank-list {
@@ -1303,12 +1337,13 @@ td.empty-state .small { margin-top: 4px; }
   .region-grid { grid-template-columns: 1fr; }
 }
 .rank-row { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 10px; align-items: start; }
-.rank-row .rk { color: var(--muted); font-size: 11.5px; line-height: 1.5; text-align: right; font-variant-numeric: tabular-nums; }
+.rank-row .rk { color: var(--muted); font-size: 12px; line-height: 1.5; text-align: right; font-variant-numeric: tabular-nums; }
 .rank-row .rn { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .rank-row .vals { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 13.5px; }
 .rank-row .vals b { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rank-row .vals .rv { color: var(--ink); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; flex: none; }
-.rank-row .vals .rp { color: var(--muted); font-weight: 400; font-size: 11.5px; }
+.rank-row .vals .rp { color: var(--muted); font-weight: 400; font-size: 12px; }
+.rank-row .vals b a { display: inline-block; padding: 5px 0; margin: -5px 0; }
 .rk-bar { height: 6px; border-radius: 999px; background: var(--track); overflow: hidden; }
 .rk-bar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--link), var(--brand)); }
 
@@ -1323,7 +1358,7 @@ td.empty-state .small { margin-top: 4px; }
 .donut::after { content: ""; position: absolute; inset: 17px; border-radius: 50%; background: var(--card); }
 .donut .d-center { position: relative; z-index: 1; text-align: center; line-height: 1.2; }
 .donut .d-center b { display: block; font-size: 25px; font-variant-numeric: tabular-nums; }
-.donut .d-center span { font-size: 11px; color: var(--muted); }
+.donut .d-center span { font-size: 12px; color: var(--muted); }
 .legend { display: flex; flex-direction: column; gap: 9px; font-size: 13px; flex: 0 1 auto; min-width: 124px; }
 .legend .lg { display: grid; grid-template-columns: 9px 1fr auto auto; gap: 8px; align-items: center; }
 .legend .dot { width: 9px; height: 9px; border-radius: 50%; }
@@ -1398,7 +1433,7 @@ a.gap-tile:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px;
 .age-row .a-bar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: var(--track); }
 .age-row .a-bar .m { background: var(--male); height: 100%; }
 .age-row .a-bar .f { background: var(--female); height: 100%; }
-.age-row .a-sub { display: flex; gap: 10px; margin-top: 4px; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.age-row .a-sub { display: flex; gap: 10px; margin-top: 4px; font-size: 12px; font-variant-numeric: tabular-nums; }
 /* Dot markers tie each count to the colour it has inside the bar above. */
 .age-row .a-sub .gm::before, .age-row .a-sub .gf::before {
   content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
@@ -1432,10 +1467,11 @@ a.gap-tile:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px;
   min-width: 0; display: flex; flex-direction: column; line-height: 1.6;
 }
 .recent-list .rn a, .recent-list .rn > span:first-child {
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   /* Myanmar stacked marks need a taller line box than Latin text or they clip. */
   line-height: 2.2;
 }
+.recent-list .rn a { padding: 5px 0; margin: -5px 0; }
 
 @media (max-width: 900px) {
   .dash-cols { grid-template-columns: 1fr; }
@@ -1443,9 +1479,16 @@ a.gap-tile:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px;
 }
 @media (max-width: 640px) {
   .dash-members { display: none; }
+  .dash-card .dc-head a { min-height: 44px; margin: -12px -4px; }
+  .rep-sum { gap: 6px; }
+  .rep-sum > div { padding: 8px 9px; }
+  .rep-sum .n { font-size: 19px; }
+  .rep-sum .t { font-size: 12px; line-height: 1.3; }
 }
 @media (max-width: 760px) {
   .dash-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .attention-grid { grid-template-columns: 1fr; }
+  .attention-tile { min-height: 52px; }
 }
 @media (max-width: 560px) {
   .kpi .k-num { font-size: 26px; }
@@ -4785,10 +4828,13 @@ html.is-navigating, html.is-navigating body { cursor: progress; }
   .hh-list-actions { gap: 6px; }
   .hh-list-actions .btn { padding-left: 10px; padding-right: 10px; font-size: 12.5px; }
   .hh-list-actions .hh-view-toggle button { padding-left: 8px; padding-right: 8px; font-size: 12px; }
-  /* At 320px these rows wrap instead of scrolling sideways: the top nav,
-     the reports range chips, the options tab strip and any position/modal
-     tab strip. */
-  .topbar nav { flex-wrap: wrap; overflow-x: visible; }
+}
+/* Phones up to 420px: these rows wrap instead of scrolling sideways — the top
+   nav, the reports range chips, the options tab strip and any position/modal
+   tab strip. The sticky save bar stays in the flow so it cannot cover the last
+   fields when a translated label wraps. */
+@media (max-width: 420px) {
+  .topbar nav { flex-wrap: wrap; overflow-x: visible; overflow-y: visible; }
   .page-toolbar .tabs { flex-wrap: wrap; overflow-x: visible; }
   .reports-filter .reports-chip-row { flex-wrap: wrap; overflow: visible; }
   .reports-filter .reports-tabs,
@@ -4801,8 +4847,6 @@ html.is-navigating, html.is-navigating body { cursor: progress; }
   }
   .position-tabs { flex-wrap: wrap; overflow-x: visible; }
   .position-tab { flex: 1 1 auto; min-width: 0; white-space: normal; }
-  /* A sticky save bar can cover the last fields at 320px when a translated
-     label wraps. Keep the bar in the flow there so it cannot overlap them. */
   .modal-body form > .actions:last-child,
   .modal-card.sheet .modal-body form > .actions:last-child {
     position: static;
