@@ -479,3 +479,17 @@ Browser check (local `wrangler dev`, 1600/1440/1366/1024/820/768/390/320px × MM
 - Tablet rects unchanged; mobile stack unchanged; 4 bento cards, no overlap, no page overflow.
 - DOM and focus order = State → Gender → Age → Recent at every size.
 - Checks: `tsc`, `node --check public/app.js`, i18n/asset/authz tests 58/58.
+
+### State / Region: compact summary when only one region (2027-01-02, `1.28.187`)
+
+- When only one region has members (`byState.length === 1`), the State / Region card shows a compact summary instead of a full-width rank bar: linked region name, share pill (e.g. 100%), member count, and a slim regional coverage bar (`1 / 15`).
+- The old footer is omitted for the single-region case because the summary already carries the count and coverage.
+- The compact block is vertically centred in the stretched desktop card, so the extra height next to Male / Female is used evenly; on tablet/mobile the card sizes to the summary.
+- Two or more regions keep the unchanged ranked bar list with footer.
+- Version `1.28.187`.
+
+Browser check (local `wrangler dev`, 1600/1440/1366/1024/820/768/390/320px × MM/EN/KR, light theme):
+- Single-region data: `.state-compact` is rendered and `.rank-list` is absent at every size; no clipping, overlap, card overflow or page overflow.
+- Desktop: State card height still equals Male / Female (218px), Age/Recent tops stay aligned at 649px, container 1320px.
+- Screenshots checked at 1600 (EN), 1440 (MM), 390 (EN).
+- Checks: `tsc`, `node --check public/app.js`, i18n/asset/authz tests 58/58.
