@@ -131,6 +131,208 @@ export function DashboardPage(props: {
     chips.push({ key: "township", label: data.filters.township, href: withoutFilter("township") });
   }
 
+  /** The four dashboard cards are rendered twice: once in row-major order for
+   *  phones/tablets, once in column groups for desktop. Only one variant is
+   *  visible at a time, so DOM order always equals the visual order. */
+  const stateCard = () => (
+    <section class="card dash-card dash-state">
+      <div class="dc-head">
+        <h2>{t("dash.state")}</h2>
+        {canView && <a href="/regions">{t("dash.viewAll")} →</a>}
+      </div>
+      {byState.length === 0 ? (
+        <p class="muted small">{t("dash.none")}</p>
+      ) : (
+        <ol class="rank-list" aria-label={t("dash.state")}>
+          {topStates.map((r, i) => (
+            <li class="rank-row">
+              <span class="rk">{i + 1}</span>
+              <div class="rn">
+                <div class="vals">
+                  <b title={stateName(r)}>
+                    {canView
+                      ? <a href={`/members${qs({ state: r.id })}`}>{stateName(r)}</a>
+                      : stateName(r)}
+                  </b>
+                  <span class="rv">
+                    {r.n}<span class="rp"> · {pct(r.n, data.total)}%</span>
+                  </span>
+                </div>
+                <div class="rk-bar" role="presentation">
+                  <span style={`width:${Math.round((r.n / maxState) * 1000) / 10}%`} />
+                </div>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+      <div class="dc-foot">
+        <span><b>{data.total}</b> {pluralLabel(t, "dash.count", data.total)}</span>
+        {byState.length > 0 && byState.length < data.byState.length ? (
+          <span
+            class="dc-cov"
+            title={t("dash.coverageNote")}
+            aria-label={`${t("dash.coverage")} ${byState.length} / ${data.byState.length}. ${t("dash.coverageNote")}`}
+          >
+            <span class="dc-cov-track" aria-hidden="true">
+              <span style={`width:${coveragePct}%`} />
+            </span>
+            <span>{t("dash.coverage")} <b>{byState.length} / {data.byState.length}</b></span>
+          </span>
+        ) : (
+          <span>{byState.length} {t(byState.length === 1 ? "dash.regionOne" : "dash.regionsWithMembers")}</span>
+        )}
+      </div>
+    </section>
+  );
+
+  const genderCard = () => (
+    <section class="card dash-card dash-gender">
+      <div class="dc-head"><h2>{t("dash.gender")}</h2></div>
+      <div class="donut-wrap">
+        <div
+          class="donut"
+          role="img"
+          aria-label={`${t("dash.maleShort")} ${data.male} · ${t("dash.femaleShort")} ${data.female}${unknown > 0 ? ` · ${t("dash.unknownShort")} ${unknown}` : ""}`}
+          style={genderTotal > 0
+            ? `background: conic-gradient(var(--male) 0 ${malePct}%, var(--female) ${malePct}% ${malePct + femalePct}%, var(--unknown) ${malePct + femalePct}% 100%)`
+            : "background: var(--track)"}
+        >
+          <div class="d-center">
+            <b>{genderTotal}</b>
+            <span>{t("dash.totalShort")}</span>
+          </div>
+        </div>
+        <div class="legend">
+          <div class="lg">
+            <span class="dot m" aria-hidden="true" />
+            <span>{t("dash.maleShort")}</span>
+            <b>{data.male}</b>
+            <span class="lg-pct">{pct(data.male, genderTotal)}%</span>
+          </div>
+          <div class="lg">
+            <span class="dot f" aria-hidden="true" />
+            <span>{t("dash.femaleShort")}</span>
+            <b>{data.female}</b>
+            <span class="lg-pct">{femalePct}%</span>
+          </div>
+          {unknown > 0 && (
+            <div class="lg">
+              <span class="dot u" aria-hidden="true" />
+              <span>{t("dash.unknownShort")}</span>
+              <b>{unknown}</b>
+              <span class="lg-pct">{unknownPct}%</span>
+            </div>
+          )}
+        </div>
+        {/* Family-group coverage shares the donut row instead of its own
+            footer strip, so the spare height goes to the circle. The count
+            drills down to those members, like the region and age rows. */}
+        {canView ? (
+          <a
+            class="dash-note"
+            href={`/members${qs({ family_group: "any", status: "active" })}`}
+            title={t("dash.assignedOpen")}
+          >
+            <Ico name="users" tone="purple" />
+            <div>
+              <b>{data.familyGroup.members}</b> <span>{t("dash.assigned")}</span>
+              <div class="small muted">{countLabel(t, "dash.groupUnit", data.familyGroup.groups)}</div>
+            </div>
+          </a>
+        ) : (
+          <div class="dash-note">
+            <Ico name="users" tone="purple" />
+            <div>
+              <b>{data.familyGroup.members}</b> <span>{t("dash.assigned")}</span>
+              <div class="small muted">{countLabel(t, "dash.groupUnit", data.familyGroup.groups)}</div>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+
+  const ageCard = () => (
+    <section class="card dash-card dash-age">
+      <div class="dc-head">
+        <h2>{t("dash.ageGroups")}</h2>
+        {perms.has("options.manage") && <a href="/admin/options?type=age_group">{t("members.edit")}</a>}
+      </div>
+      {data.ageGroups.length > 0 && <p class="muted small age-scale">{t("dash.ageScale")}</p>}
+      {data.ageGroups.length === 0 ? (
+        <p class="muted small">
+          {perms.has("options.manage")
+            ? <a href="/admin/options?type=age_group">{t("dash.ageEmpty")}</a>
+            : t("dash.ageEmpty")}
+        </p>
+      ) : (
+        <div class="age-list">
+          {data.ageGroups.map((g) => {
+            const tot = g.male + g.female;
+            const range = `${g.min_age}–${g.max_age}`;
+            // Each row opens the member list already narrowed to this age
+            // range, matching the count shown here.
+            const body = (
+              <>
+                <div class="a-top">
+                  <span class="a-name">
+                    {g.name} <span class="a-rng">({range})</span>
+                  </span>
+                  <span class="a-val">{tot}</span>
+                </div>
+                <div class="a-bar" role="presentation" style={`width:${Math.round((tot / maxAge) * 100)}%`}>
+                  {tot > 0 && <span class="m" style={`width:${Math.round((g.male / tot) * 100)}%`} />}
+                  {tot > 0 && <span class="f" style={`width:${Math.round((g.female / tot) * 100)}%`} />}
+                </div>
+                <div class="a-sub">
+                  <span class="gm">{t("dash.maleShort")} {g.male}</span>
+                  <span class="gf">{t("dash.femaleShort")} {g.female}</span>
+                </div>
+              </>
+            );
+            return canView ? (
+              <a class="age-row age-row-link" href={`/members?age_group=${g.id}`}
+                 title={`${t("dash.ageGroupOpen")}: ${g.name} (${range})`}>{body}</a>
+            ) : (
+              <div class="age-row">{body}</div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+
+  const recentCard = () => (
+    <section class="card dash-card dash-recent">
+      <div class="dc-head">
+        <h2>{t("dash.recent")}</h2>
+        {canView && <a href="/members">{t("dash.viewAll")} →</a>}
+      </div>
+      {data.recent.length === 0 ? (
+        <p class="muted small">{t("dash.recentEmpty")}</p>
+      ) : (
+        <ul class="recent-list">
+          {data.recent.map((m) => (
+            <li>
+              <span class="avatar" aria-hidden="true">
+                {m.has_photo
+                  ? <img src={`/members/${m.id}/photo?v=${m.updated_at ?? ""}`} alt="" width="32" height="32" loading="lazy" />
+                  : Array.from(m.name.trim())[0] ?? "?"}
+              </span>
+              <div class="rn">
+                {canView
+                  ? <a href={`/members/${m.id}`}>{m.name}</a>
+                  : <span>{m.name}</span>}
+                <span class="small muted">{isEn && m.state_name_en ? m.state_name_en : m.state_name}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+
   return (
     <Layout title={t("dash.title")} lang={lang} user={user} perms={perms} active="/" flash={flash ?? null}>
       <div class="page-head dash-head">
@@ -288,199 +490,21 @@ export function DashboardPage(props: {
         </Kpi>
       </div>
 
-      <div class="dash-bento">
-        <div class="bento-col">
-        <section class="card dash-card dash-state">
-          <div class="dc-head">
-            <h2>{t("dash.state")}</h2>
-            {canView && <a href="/regions">{t("dash.viewAll")} →</a>}
-          </div>
-          {byState.length === 0 ? (
-            <p class="muted small">{t("dash.none")}</p>
-          ) : (
-            <ol class="rank-list" aria-label={t("dash.state")}>
-              {topStates.map((r, i) => (
-                <li class="rank-row">
-                  <span class="rk">{i + 1}</span>
-                  <div class="rn">
-                    <div class="vals">
-                      <b title={stateName(r)}>
-                        {canView
-                          ? <a href={`/members${qs({ state: r.id })}`}>{stateName(r)}</a>
-                          : stateName(r)}
-                      </b>
-                      <span class="rv">
-                        {r.n}<span class="rp"> · {pct(r.n, data.total)}%</span>
-                      </span>
-                    </div>
-                    <div class="rk-bar" role="presentation">
-                      <span style={`width:${Math.round((r.n / maxState) * 1000) / 10}%`} />
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
-          <div class="dc-foot">
-            <span><b>{data.total}</b> {pluralLabel(t, "dash.count", data.total)}</span>
-            {byState.length > 0 && byState.length < data.byState.length ? (
-              <span
-                class="dc-cov"
-                title={t("dash.coverageNote")}
-                aria-label={`${t("dash.coverage")} ${byState.length} / ${data.byState.length}. ${t("dash.coverageNote")}`}
-              >
-                <span class="dc-cov-track" aria-hidden="true">
-                  <span style={`width:${coveragePct}%`} />
-                </span>
-                <span>{t("dash.coverage")} <b>{byState.length} / {data.byState.length}</b></span>
-              </span>
-            ) : (
-              <span>{byState.length} {t(byState.length === 1 ? "dash.regionOne" : "dash.regionsWithMembers")}</span>
-            )}
-          </div>
-        </section>
+      <div class="dash-bento dash-bento-rows">
+        {stateCard()}
+        {genderCard()}
+        {ageCard()}
+        {recentCard()}
+      </div>
 
-        <section class="card dash-card dash-age">
-          <div class="dc-head">
-            <h2>{t("dash.ageGroups")}</h2>
-            {perms.has("options.manage") && <a href="/admin/options?type=age_group">{t("members.edit")}</a>}
-          </div>
-          {data.ageGroups.length > 0 && <p class="muted small age-scale">{t("dash.ageScale")}</p>}
-          {data.ageGroups.length === 0 ? (
-            <p class="muted small">
-              {perms.has("options.manage")
-                ? <a href="/admin/options?type=age_group">{t("dash.ageEmpty")}</a>
-                : t("dash.ageEmpty")}
-            </p>
-          ) : (
-            <div class="age-list">
-              {data.ageGroups.map((g) => {
-                const tot = g.male + g.female;
-                const range = `${g.min_age}–${g.max_age}`;
-                // Each row opens the member list already narrowed to this age
-                // range, matching the count shown here.
-                const body = (
-                  <>
-                    <div class="a-top">
-                      <span class="a-name">
-                        {g.name} <span class="a-rng">({range})</span>
-                      </span>
-                      <span class="a-val">{tot}</span>
-                    </div>
-                    <div class="a-bar" role="presentation" style={`width:${Math.round((tot / maxAge) * 100)}%`}>
-                      {tot > 0 && <span class="m" style={`width:${Math.round((g.male / tot) * 100)}%`} />}
-                      {tot > 0 && <span class="f" style={`width:${Math.round((g.female / tot) * 100)}%`} />}
-                    </div>
-                    <div class="a-sub">
-                      <span class="gm">{t("dash.maleShort")} {g.male}</span>
-                      <span class="gf">{t("dash.femaleShort")} {g.female}</span>
-                    </div>
-                  </>
-                );
-                return canView ? (
-                  <a class="age-row age-row-link" href={`/members?age_group=${g.id}`}
-                     title={`${t("dash.ageGroupOpen")}: ${g.name} (${range})`}>{body}</a>
-                ) : (
-                  <div class="age-row">{body}</div>
-                );
-              })}
-            </div>
-          )}
-        </section>
+      <div class="dash-bento dash-bento-cols">
+        <div class="bento-col">
+          {stateCard()}
+          {ageCard()}
         </div>
         <div class="bento-col">
-        <section class="card dash-card dash-gender">
-          <div class="dc-head"><h2>{t("dash.gender")}</h2></div>
-          <div class="donut-wrap">
-            <div
-              class="donut"
-              role="img"
-              aria-label={`${t("dash.maleShort")} ${data.male} · ${t("dash.femaleShort")} ${data.female}${unknown > 0 ? ` · ${t("dash.unknownShort")} ${unknown}` : ""}`}
-              style={genderTotal > 0
-                ? `background: conic-gradient(var(--male) 0 ${malePct}%, var(--female) ${malePct}% ${malePct + femalePct}%, var(--unknown) ${malePct + femalePct}% 100%)`
-                : "background: var(--track)"}
-            >
-              <div class="d-center">
-                <b>{genderTotal}</b>
-                <span>{t("dash.totalShort")}</span>
-              </div>
-            </div>
-            <div class="legend">
-              <div class="lg">
-                <span class="dot m" aria-hidden="true" />
-                <span>{t("dash.maleShort")}</span>
-                <b>{data.male}</b>
-                <span class="lg-pct">{pct(data.male, genderTotal)}%</span>
-              </div>
-              <div class="lg">
-                <span class="dot f" aria-hidden="true" />
-                <span>{t("dash.femaleShort")}</span>
-                <b>{data.female}</b>
-                <span class="lg-pct">{femalePct}%</span>
-              </div>
-              {unknown > 0 && (
-                <div class="lg">
-                  <span class="dot u" aria-hidden="true" />
-                  <span>{t("dash.unknownShort")}</span>
-                  <b>{unknown}</b>
-                  <span class="lg-pct">{unknownPct}%</span>
-                </div>
-              )}
-            </div>
-            {/* Family-group coverage shares the donut row instead of its own
-                footer strip, so the spare height goes to the circle. The count
-                drills down to those members, like the region and age rows. */}
-            {canView ? (
-              <a
-                class="dash-note"
-                href={`/members${qs({ family_group: "any", status: "active" })}`}
-                title={t("dash.assignedOpen")}
-              >
-                <Ico name="users" tone="purple" />
-                <div>
-                  <b>{data.familyGroup.members}</b> <span>{t("dash.assigned")}</span>
-                  <div class="small muted">{countLabel(t, "dash.groupUnit", data.familyGroup.groups)}</div>
-                </div>
-              </a>
-            ) : (
-              <div class="dash-note">
-                <Ico name="users" tone="purple" />
-                <div>
-                  <b>{data.familyGroup.members}</b> <span>{t("dash.assigned")}</span>
-                  <div class="small muted">{countLabel(t, "dash.groupUnit", data.familyGroup.groups)}</div>
-                </div>
-              </div>
-            )}
-          </div>
-        </section>
-
-        <section class="card dash-card dash-recent">
-          <div class="dc-head">
-            <h2>{t("dash.recent")}</h2>
-            {canView && <a href="/members">{t("dash.viewAll")} →</a>}
-          </div>
-          {data.recent.length === 0 ? (
-            <p class="muted small">{t("dash.recentEmpty")}</p>
-          ) : (
-            <ul class="recent-list">
-              {data.recent.map((m) => (
-                <li>
-                  <span class="avatar" aria-hidden="true">
-                    {m.has_photo
-                      ? <img src={`/members/${m.id}/photo?v=${m.updated_at ?? ""}`} alt="" width="32" height="32" loading="lazy" />
-                      : Array.from(m.name.trim())[0] ?? "?"}
-                  </span>
-                  <div class="rn">
-                    {canView
-                      ? <a href={`/members/${m.id}`}>{m.name}</a>
-                      : <span>{m.name}</span>}
-                    <span class="small muted">{isEn && m.state_name_en ? m.state_name_en : m.state_name}</span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+          {genderCard()}
+          {recentCard()}
         </div>
       </div>
 

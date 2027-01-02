@@ -450,3 +450,18 @@ Browser check (local `wrangler dev`, 1600/1440/1366/1024/820/768/390/320px × MM
 - All 4 KPIs are anchors with the expected hrefs; `/members` and the three status links return 200.
 - Light theme checked at 1600/1440/1024; dark theme at 390.
 - Checks: `tsc`, `node --check public/app.js`, i18n/asset/authz tests 58/58.
+
+### Dashboard bento: DOM order now matches visual order (2027-01-02, `1.28.185`)
+
+The desktop bento used CSS `order` below 1181px, so keyboard focus and screen readers met the cards as State → Age → Gender → Recently added while the screen showed State → Gender → Age → Recently added.
+
+- The four bento cards are now rendered in a row-major variant (`dash-bento-rows`) and a column-grouped variant (`dash-bento-cols`).
+- Phones/tablets (≤1180px) show the row-major variant: DOM, focus and visual order are State → Gender → Age → Recently added (two rows at 901–1180px, one column ≤900px), unchanged visually.
+- Desktop (≥1181px) hides the row variant and shows the column variant: left column State + Age, right column Gender + Recently added, unchanged visually.
+- The hidden variant uses `display: none` (out of the accessibility tree and tab order); no CSS `order`, no duplicate IDs.
+- Version `1.28.185`.
+
+Browser check (local `wrangler dev`, 1600/1440/1366/1024/820/768/390/320px × MM/EN/KR):
+- Visible bento cards = 4 at every size; DOM order and focus order equal the expected order; all computed `order` values are `0`.
+- Desktop rects unchanged (container 1320px, State/Age left, Gender/Recently added right); tablet rows and mobile stack unchanged; no page overflow or sideways scroll.
+- Checks: `tsc`, `node --check public/app.js`, i18n/asset/authz tests 58/58.
