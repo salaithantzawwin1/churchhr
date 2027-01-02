@@ -465,3 +465,17 @@ Browser check (local `wrangler dev`, 1600/1440/1366/1024/820/768/390/320px × MM
 - Visible bento cards = 4 at every size; DOM order and focus order equal the expected order; all computed `order` values are `0`.
 - Desktop rects unchanged (container 1320px, State/Age left, Gender/Recently added right); tablet rows and mobile stack unchanged; no page overflow or sideways scroll.
 - Checks: `tsc`, `node --check public/app.js`, i18n/asset/authz tests 58/58.
+
+### Dashboard desktop rows: Age + Recently added aligned, State matched to Gender (2027-01-02, `1.28.186`)
+
+- Replaced the desktop column bento with one row-major grid again: State / Region + Male / Female on the first row, Age groups + Recently added members on the second. Age and Recently added now start on the same line.
+- DOM order is State → Gender → Age → Recently added at every width, so keyboard/screen-reader order still matches the visible order (no duplicate variants, no CSS order).
+- Desktop (≥1181px) stretches each row pair to one height, so State / Region matches Male / Female; the region list is vertically centred in the extra space and its footer stays at the bottom.
+- Tablet (901–1180px) and mobile (≤900px) keep their previous spacing and card heights; the 1320px desktop container cap and KPI links are unchanged.
+- Version `1.28.186`.
+
+Browser check (local `wrangler dev`, 1600/1440/1366/1024/820/768/390/320px × MM/EN/KR, light theme):
+- Desktop: State/Gender share top and bottom; Age/Recent share top (14px below row 1); State region list centred with about 53px above and 50px below; container 1320px.
+- Tablet rects unchanged; mobile stack unchanged; 4 bento cards, no overlap, no page overflow.
+- DOM and focus order = State → Gender → Age → Recent at every size.
+- Checks: `tsc`, `node --check public/app.js`, i18n/asset/authz tests 58/58.
