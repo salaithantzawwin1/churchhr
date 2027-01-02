@@ -1281,6 +1281,7 @@ a.kpi:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 @media (min-width: 1181px) {
   .dash-bento { align-items: stretch; }
   .dash-bento .dash-state .rank-list { flex: 1 1 auto; justify-content: center; }
+  .dash-bento .dash-gender .donut-wrap { align-content: center; }
 }
 .dash-card { margin: 0; padding: 16px 18px; border-radius: var(--radius-lg); display: flex; flex-direction: column; min-width: 0; }
 /* The reports card sits directly under the incomplete-records card, outside the
@@ -1293,6 +1294,13 @@ a.kpi:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   display: inline-flex; align-items: center; min-height: 36px; padding: 0 4px; margin: -8px -4px;
   font-size: 12.5px; text-decoration: none; white-space: nowrap;
 }
+
+/* No members yet: centre the short message in the card's spare height. */
+.state-empty {
+  flex: 1 1 auto; display: flex; align-items: center; justify-content: center;
+  text-align: center; padding: 8px 0;
+}
+.state-empty p { margin: 0; }
 
 /* One-region state card: a compact summary instead of a full-width bar. */
 .state-compact {
