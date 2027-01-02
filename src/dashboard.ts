@@ -33,7 +33,7 @@ export type DashboardData = {
   /** Active members with a family group assigned + distinct group count. */
   familyGroup: { members: number; groups: number };
   /** Active members still missing a detail the registry expects. */
-  gaps: { familyGroup: number; homeCell: number; phone: number; dob: number };
+  gaps: { members: number; familyGroup: number; homeCell: number; phone: number; dob: number };
   /** Daily activity reports over the last 7 days, by state (State filter applies). */
   reports: {
     days: number;
@@ -159,13 +159,16 @@ export async function loadDashboard(
 
   // Data-entry hygiene: how many active members are missing each detail.
   const gapRowP = db.all<{
-    familyGroup: number | null; homeCell: number | null; phone: number | null; dob: number | null;
+    members: number | null; familyGroup: number | null; homeCell: number | null; phone: number | null; dob: number | null;
   }>(sql`
     SELECT
       SUM(CASE WHEN m.family_group_id IS NULL THEN 1 ELSE 0 END) AS familyGroup,
       SUM(CASE WHEN m.home_cell_id IS NULL THEN 1 ELSE 0 END) AS homeCell,
       SUM(CASE WHEN m.phone IS NULL OR m.phone = '' THEN 1 ELSE 0 END) AS phone,
-      SUM(CASE WHEN m.date_of_birth IS NULL OR m.date_of_birth = '' THEN 1 ELSE 0 END) AS dob
+      SUM(CASE WHEN m.date_of_birth IS NULL OR m.date_of_birth = '' THEN 1 ELSE 0 END) AS dob,
+      SUM(CASE WHEN m.family_group_id IS NULL OR m.home_cell_id IS NULL
+        OR m.phone IS NULL OR m.phone = ''
+        OR m.date_of_birth IS NULL OR m.date_of_birth = '' THEN 1 ELSE 0 END) AS members
     FROM members m
     WHERE ${scopeM} AND ${mfc()} AND m.status = 'active'`);
 
@@ -240,6 +243,7 @@ export async function loadDashboard(
       groups: Number(familyGroupRow[0]?.groups ?? 0),
     },
     gaps: {
+      members: Number(gapRow[0]?.members ?? 0),
       familyGroup: Number(gapRow[0]?.familyGroup ?? 0),
       homeCell: Number(gapRow[0]?.homeCell ?? 0),
       phone: Number(gapRow[0]?.phone ?? 0),

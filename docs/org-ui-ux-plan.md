@@ -412,3 +412,26 @@ Check (local `wrangler dev`, version `1.28.182`, 360px and 390px, MM/EN/KR):
 - 8 modal pages × 2 widths × 3 languages: `.position-tabs` wrap without scrolling; no overlapping, clipped or off-viewport modal buttons.
 - 320px spot check on `/reports` and the Add User modal (3 languages) still passes.
 - `tsc`, `node --check public/app.js`, asset tests 6/6 pass.
+
+### Dashboard redesign: Needs attention strip + mobile order (2027-01-02, `1.28.183`)
+
+- New **Needs attention** strip above the KPI row, with actionable tiles:
+  - Incomplete records: distinct active members missing at least one detail (`gaps.members` added in `loadDashboard`), top missing field, links to the filtered member list.
+  - Reports to review: pending reports (last 7 days); links to `/reports?status=submitted` when pending > 0.
+  - Add a new member: `/members/new`, shown only with `members.create`.
+  - Zero states show a green "all clear" tile instead of a link.
+- Removed the old standalone Incomplete records card.
+- Reordered the dashboard so mobile reads: Needs attention → KPI 2×2 → State/Region → Gender → Age groups → Recently added → Daily reports.
+- Daily report counters use a fixed 3-column grid on all widths, so the third tile no longer wraps alone at 360/390px.
+- `.dash-cols` no longer stretches paired cards to equal height; sparse cards keep their own height.
+- Touch targets: card header links ≥36px (≥44px on ≤640px), recent member links and rank links get padding; health chip is taller.
+- Removed the non-interactive `tabindex=0` from `.rank-list`.
+- Small text raised to 12px: KPI percentages, rank numbers/percent, donut center label, age M/F counts, health chip.
+- New i18n keys in MM/EN/KR for the attention strip.
+
+Browser check (local `wrangler dev`, `1.28.183`, 320/360/390/768/1440px, MM/EN/KR):
+- No page horizontal scroll, no card/tile overflow or clipping, no overlapping attention tiles. Attention tiles are 3 columns on desktop and 1 column on ≤760px; 52–59px tall.
+- Report tiles share one row and equal width at 320/360/390px.
+- Links `/members?missing=family_group&status=active`, `/members/new`, `/reports?status=submitted` all return 200.
+- Checks: `tsc`, `node --check public/app.js`, i18n keys + asset tests 10/10, `test/authz.test.ts` 48/48.
+- Not exercised with live data: the pending-reports > 0 tile (local data has no pending reports) and an empty-registry dashboard.
