@@ -275,3 +275,26 @@ Live check after PR #1 merge (2027-01-01, 07:28):
 - Live browser, logged-in tab on `/organization?tab=regional`: 10 section heads, 1 with `--stack`. Sheet modal from a `data-modal-size="sheet"` link: modal class `modal sheet`, card `modal-card sheet`, 9 rows all `assign-row assign-row--dot`, radio 1px wide / opacity 0.
 - Live browser on `/members/54`, Position modal: card `modal-card md has-position`, modal `modal`, body padding-bottom `0px`, card max-height `527px`, head padding `5px 20px`.
 - Live discard prompt test on that modal (a change event on a select marked the form `data-dirty="1"`, then real Escape key): prompt present with `role="alert"`, focus on Cancel, body scrolled to its end, prompt at y 413–522 inside the body (bottom 522), sticky Save bar at y 350–409 (above the prompt, no overlap), prompt padding-bottom `14px`. Second Escape: prompt gone, modal still open, form still `data-dirty="1"`, focus back on the select, selected value kept. Third Escape then Discard button: modal closed, body empty. Nothing was saved (changes were discarded).
+
+### Dropdown behaviour audit (2027-01-02, `1.28.177`)
+
+Scope: every select and type-to-search dropdown in the project, using the
+Church structure "Select church" switcher as the reference (native select,
+applies immediately, keyboard friendly).
+
+Changes:
+- Reports filter (`/reports`): added `data-auto-submit="1"`, so its Author and
+  Status selects apply on change like the other filter toolbars and the
+  "Select church" switcher. The date fields and Filter button stay as before.
+- Type-to-search pickers (`data-search-picker`, `data-head-picker`):
+  pressing Enter with no highlighted row now picks the first visible match
+  instead of submitting the form with an empty select. Enter is always
+  prevented so an empty search cannot submit the form.
+- ArrowUp with no highlighted row now moves to the last visible option
+  (ArrowDown still moves to the first).
+
+Checked and already consistent: all filter forms with selects use
+`data-auto-submit`; state/region cascade resets dependent selects before the
+submit; `data-search-picker`, `data-head-picker`, Administration and row menus
+close on Escape/outside click; `initRegionCascade`/`initSearchPicker`/`initHeadPicker`
+run again on AJAX modal content.

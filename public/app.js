@@ -882,8 +882,10 @@
       search.addEventListener("keydown", function (e) {
         if (e.key === "Escape") { close(); return; }
         if (e.key === "Enter") {
+          e.preventDefault();
           var active = list.querySelector(".head-option.active");
-          if (active) { e.preventDefault(); active.click(); }
+          if (!active) active = items.filter(function (b) { return !b.hidden; })[0];
+          if (active) active.click();
           return;
         }
         if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
@@ -891,7 +893,7 @@
         var visible = items.filter(function (b) { return !b.hidden; });
         if (!visible.length) return;
         var current = visible.indexOf(list.querySelector(".head-option.active"));
-        var next = e.key === "ArrowDown" ? Math.min(current + 1, visible.length - 1) : Math.max(current - 1, 0);
+        var next = e.key === "ArrowDown" ? Math.min(current + 1, visible.length - 1) : (current < 0 ? visible.length - 1 : Math.max(current - 1, 0));
         items.forEach(function (b) { b.classList.remove("active"); });
         visible[next].classList.add("active");
         visible[next].scrollIntoView({ block: "nearest" });
@@ -1049,8 +1051,10 @@
       search.addEventListener("keydown", function (e) {
         if (e.key === "Escape") { close(); return; }
         if (e.key === "Enter") {
+          e.preventDefault();
           var active = list.querySelector(".head-option.active");
-          if (active) { e.preventDefault(); active.click(); }
+          if (!active) active = items.filter(function (b) { return !b.hidden; })[0];
+          if (active) active.click();
           return;
         }
         if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
@@ -1058,7 +1062,7 @@
         var visible = items.filter(function (b) { return !b.hidden; });
         if (!visible.length) return;
         var current = visible.indexOf(list.querySelector(".head-option.active"));
-        var next = e.key === "ArrowDown" ? Math.min(current + 1, visible.length - 1) : Math.max(current - 1, 0);
+        var next = e.key === "ArrowDown" ? Math.min(current + 1, visible.length - 1) : (current < 0 ? visible.length - 1 : Math.max(current - 1, 0));
         items.forEach(function (b) { b.classList.remove("active"); });
         visible[next].classList.add("active");
         visible[next].scrollIntoView({ block: "nearest" });
