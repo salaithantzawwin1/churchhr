@@ -882,8 +882,10 @@
       search.addEventListener("keydown", function (e) {
         if (e.key === "Escape") { close(); return; }
         if (e.key === "Enter") {
+          e.preventDefault();
           var active = list.querySelector(".head-option.active");
-          if (active) { e.preventDefault(); active.click(); }
+          if (!active) active = items.filter(function (b) { return !b.hidden; })[0];
+          if (active) active.click();
           return;
         }
         if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
@@ -891,7 +893,7 @@
         var visible = items.filter(function (b) { return !b.hidden; });
         if (!visible.length) return;
         var current = visible.indexOf(list.querySelector(".head-option.active"));
-        var next = e.key === "ArrowDown" ? Math.min(current + 1, visible.length - 1) : Math.max(current - 1, 0);
+        var next = e.key === "ArrowDown" ? Math.min(current + 1, visible.length - 1) : (current < 0 ? visible.length - 1 : Math.max(current - 1, 0));
         items.forEach(function (b) { b.classList.remove("active"); });
         visible[next].classList.add("active");
         visible[next].scrollIntoView({ block: "nearest" });
@@ -1049,8 +1051,10 @@
       search.addEventListener("keydown", function (e) {
         if (e.key === "Escape") { close(); return; }
         if (e.key === "Enter") {
+          e.preventDefault();
           var active = list.querySelector(".head-option.active");
-          if (active) { e.preventDefault(); active.click(); }
+          if (!active) active = items.filter(function (b) { return !b.hidden; })[0];
+          if (active) active.click();
           return;
         }
         if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
@@ -1058,7 +1062,7 @@
         var visible = items.filter(function (b) { return !b.hidden; });
         if (!visible.length) return;
         var current = visible.indexOf(list.querySelector(".head-option.active"));
-        var next = e.key === "ArrowDown" ? Math.min(current + 1, visible.length - 1) : Math.max(current - 1, 0);
+        var next = e.key === "ArrowDown" ? Math.min(current + 1, visible.length - 1) : (current < 0 ? visible.length - 1 : Math.max(current - 1, 0));
         items.forEach(function (b) { b.classList.remove("active"); });
         visible[next].classList.add("active");
         visible[next].scrollIntoView({ block: "nearest" });
@@ -1657,6 +1661,19 @@
       form.setAttribute('data-dirty', '1');
     });
   }
+  // A failed fetch (offline / bad network) leaves the typed values in place;
+  // re-enable Save and tell the user to retry instead of navigating away.
+  function showNetworkError(button) {
+    if (button) button.disabled = false;
+    var err = bodyEl.querySelector('.modal-error');
+    if (!err) {
+      err = document.createElement('div');
+      err.className = 'modal-error';
+      err.setAttribute('role', 'alert');
+      bodyEl.insertBefore(err, bodyEl.firstChild);
+    }
+    err.textContent = 'Network error. Please try again.';
+  }
   bodyEl.addEventListener('input', markFormDirty);
   bodyEl.addEventListener('change', markFormDirty);
   bodyEl.addEventListener('submit', function (e) {
@@ -1693,9 +1710,8 @@
     }
     discardReturnFocus = document.activeElement;
     var text = modal.getAttribute('data-discard-text') || 'Unsaved changes will be lost.';
-    var title = modal.getAttribute('data-discard-title') || '';
     var yes = modal.getAttribute('data-discard-yes') || 'Discard';
-    var box = confirmBox(text, yes, 'data-discard-no', modal.getAttribute('data-cancel'), 'data-discard-yes-btn', title);
+    var box = confirmBox(text, yes, 'data-discard-no', modal.getAttribute('data-cancel'), 'data-discard-yes-btn');
     box.setAttribute('data-discard-confirm', '1');
     box.setAttribute('role', 'alert');
     // The prompt goes at the top of the scrolling body, above the form: a long
@@ -2041,15 +2057,9 @@
   // comes from a data-confirm attribute, and one day that attribute will carry
   // a record name, so it must never be able to parse as markup. Used for the
   // delete prompt and for the unsaved-changes prompt of modal forms.
-  function confirmBox(text, yesLabel, dismissAttr, cancelLabel, yesAttr, title) {
+  function confirmBox(text, yesLabel, dismissAttr, cancelLabel, yesAttr) {
     var box = document.createElement("div");
     box.className = "modal-confirm";
-    if (title) {
-      var t = document.createElement("p");
-      t.className = "modal-confirm-title";
-      t.textContent = title;
-      box.appendChild(t);
-    }
     var p = document.createElement("p");
     p.textContent = text;
     var actions = document.createElement("div");
@@ -2225,7 +2235,7 @@
             else if (first) first.focus();
           });
         })
-        .catch(function () { form.submit(); });
+        .catch(function () { showNetworkError(ajaxBtn); });
       return;
     }
     // Settings forms submit natively so the server redirect (and its ok/err
@@ -2258,7 +2268,7 @@
           } else bodyEl.textContent = "Error";
         });
       })
-      .catch(function () { form.submit(); });
+      .catch(function () { showNetworkError(btn); });
   });
 
   // Long forms (daily reports) ask before a reload or tab close discards

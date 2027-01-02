@@ -6,7 +6,7 @@
 - Live: `https://www.mmgoodnewshr.online` — version `1.28.153`, migration `0050_app_settings.sql`
 - Scope: Org section headers + action rows, position modal discard guard, related CSS in `src/styles.ts`, modal logic in `public/app.js`
 - Status at file creation: code changed in this check = **none**. This file records findings and the plan.
-- Latest update: 2027-01-01 — P1-1, P1-3 (`1.28.154`), P1-2 (`1.28.155`), P1-4 (`1.28.156`), P2-1/P2-2 (`1.28.157`), P2-3 (`1.28.158`), review (`1.28.159`) and Next #2 (`1.28.160`), Next #3 (`1.28.161`) the delete-cancel dirty fix (`1.28.162`) the second review (`1.28.163`) Next #4 (`1.28.164`) its review plus local/live checks (`1.28.165`) done; PR #1 merged and live `1.28.165` verified; phone edit-modal check found the prompt bug, fixed in `1.28.166` and verified on live (Member, Household, Pastor) 2027-01-01; phone 390×844 check of the Position modal and 13 other edit/add/sheet modals on live `1.28.166` found no bug; fresh-eyes review (`1.28.167`) merged the duplicate discard prompt builder into `confirmBox` and its spacing into CSS; live `1.28.166` phone Position modal open → edit → close check: prompt clear of the Save bar in all cases; header button polish in `1.28.168` (compact buttons on Members / Member detail / Reports / Department / Household, quiet red Delete); tablet Member edit scroll fix in `1.28.169` (`vh` fallback before every `dvh` height cap); header actions unified on `.page-head-actions` in `1.28.170` (old `.page-head .actions` CSS override removed); failed modal save keeps the form dirty in `1.28.171` so closing still asks; Members list Position chips fold after two into a `+N` chip with a tooltip in `1.28.172` (see Progress Record).
+- Latest update: 2027-01-01 — P1-1, P1-3 (`1.28.154`), P1-2 (`1.28.155`), P1-4 (`1.28.156`), P2-1/P2-2 (`1.28.157`), P2-3 (`1.28.158`), review (`1.28.159`) and Next #2 (`1.28.160`), Next #3 (`1.28.161`) the delete-cancel dirty fix (`1.28.162`) the second review (`1.28.163`) Next #4 (`1.28.164`) its review plus local/live checks (`1.28.165`) done; PR #1 merged and live `1.28.165` verified; phone edit-modal check found the prompt bug, fixed in `1.28.166` and verified on live (Member, Household, Pastor) 2027-01-01; phone 390×844 check of the Position modal and 13 other edit/add/sheet modals on live `1.28.166` found no bug; fresh-eyes review (`1.28.167`) merged the duplicate discard prompt builder into `confirmBox` and its spacing into CSS; live `1.28.166` phone Position modal open → edit → close check: prompt clear of the Save bar in all cases; header button polish in `1.28.168` (compact buttons on Members / Member detail / Reports / Department / Household, quiet red Delete); tablet Member edit scroll fix in `1.28.169` (`vh` fallback before every `dvh` height cap); header actions unified on `.page-head-actions` in `1.28.170` (old `.page-head .actions` CSS override removed); failed modal save keeps the form dirty in `1.28.171` so closing still asks; Members list Position chips fold after two into a `+N` chip with a tooltip in `1.28.172`; on a network failure modal forms now stay open with their values and a retry message instead of navigating away (`1.28.175`) (see Progress Record).
 
 ---
 
@@ -159,6 +159,7 @@ Severity: **High** = user-facing break, **Medium** = noticeable UX gap, **Low** 
 |---|---|---|---|---|---|---|
 | 2027-01-01 | `1.28.154` | P1-1: Escape (and backdrop / ×) while the discard confirm is open now cancels the confirm, keeps the form open for editing, and returns focus to the field that had focus before the confirm opened. Added helper `closeDiscardConfirm()`. | `public/app.js` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit `c309ce8`; branch pushed; PR #1 opened to `main` — live deploy starts after the PR is merged | Not verified in a real browser (same tool limits as UI-1) |
 | 2027-01-01 | `1.28.154` | P1-3: confirm box gets `role="alert"`. | `public/app.js` | same as above | same as above | Screen reader not tested directly |
+| 2027-01-01 | `1.28.175` | Network-failure handling for modal saves: both fetch paths used to fall back to `form.submit()`, which navigated away and could lose the typed values. They now re-enable the Save button, keep the values in place, and show a `Network error. Please try again.` message (`role="alert"`) so the user can retry. | `public/app.js` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed; live deploy starts after the merge | `ASSET_V` → `20270101-18f268ff` |
 | 2027-01-01 | `1.28.172` | Members list Position column: a member with four roles showed four stacked chips and made the row very tall. `roleBadges` in `members.tsx` now shows the first 2 chips as before and folds the rest into one `+N` chip (`span.badge.position.position-more`) whose `title` and `aria-label` name the hidden positions. The same helper feeds the inline chips under the name at ≤1180px, so those fold too. Local check (1366×768): member with 4 positions shows `Second Leader`, `State Secretary`, `+2` (title `Department Secretary, Church Secretary`), row height 80px (next to 53px single-line rows); clicking a chip still opens the position modal and closing it without edits asks nothing; `+2` is a span and does not navigate. At 1024×768 the inline chips show 2 chips + `+2`. | `src/views/members.tsx` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6; local browser check + screenshots at 1366×768 and 1024×768 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed; live deploy starts after the merge | Live is still `1.28.166`; ASSET_V unchanged (view-only change) |
 | 2027-01-01 | `1.28.171` | A modal save that failed and re-rendered the form with an error lost the dirty mark (submit clears it), so closing the reopened form did not ask. New `markFormsDirty()` marks every form in the modal body when an error reply replaces the body: called after `setModalHtml(doc)` in both error paths, the ajax settings forms (`data-modal-ajax`, e.g. department edit) and the fetch edit forms (member / household / pastor). Opening a modal fresh is still not dirty. Local browser check (768×1024): Member edit with both names cleared → submit returns "The form has errors: Name is required (Myanmar or English).", typed values kept, form `data-dirty="1"`, × shows the discard prompt (first child, `role="alert"`, fully visible, no bar overlap, focus Cancel), Cancel keeps it open and dirty `1`, Discard closes; Department edit with a spaces-only name → submit returns "Enter a department name." in `.modal-error`, form `data-dirty="1"`, × shows the prompt, Cancel then Discard closes; a fresh Member edit has no dirty mark and closes without a prompt. Local preview POSTs needed an origin rewrite (preview host vs `127.0.0.1:3002`) in the test harness only. Nothing was saved. | `public/app.js` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6; local browser check at 768×1024 (both error paths + fresh-open control) | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed; live deploy starts after the merge | Live is still `1.28.166` |
 | 2027-01-01 | `1.28.170` | Header actions unified: Members list, Member detail, Reports, Department detail (and Household detail, which used `.actions hh-page-actions`) now use the single `page-head-actions` class; inline `style="margin:0"` removed. Old CSS override for `.page-head .actions` deleted (compact size, Delete colours, phone width/flex, primary order, col-chooser position, hh width). Those rules now target `.page-head-actions` only. Phone header buttons get a 40px touch height (`.page-head-actions .btn { min-height: 40px; }` at ≤640px); desktop keeps 34px. Local check: desktop 1366×768 Members / Member detail / Reports / Department detail all have `.page-head-actions` (no `.page-head .actions`), buttons 34px, same padding/font, aligned with h1 top, col-chooser menu right-aligned inside viewport; phone 390×844 same pages full-width row (358px) with 40px buttons and `+ New member` first on Members; `/organization/positions` phone row wraps at 40px with no horizontal overflow. Household detail has no row in the local DB, so its markup was checked by `tsc` only. | `src/views/members.tsx`, `src/views/reports.tsx`, `src/views/departments.tsx`, `src/views/households.tsx`, `src/styles.ts` | `tsc` 0; `node --check public/app.js` 0; `asset-version.test.ts` + `asset-links.test.ts` 6/6; local browser check at 1366×768 and 390×844 | commit on branch `freebuff/a2271234a1cbcf7612a30090`, pushed; live deploy starts after the merge | Live is still `1.28.166` |
@@ -196,6 +197,7 @@ Severity: **High** = user-facing break, **Medium** = noticeable UX gap, **Low** 
 | 2027-01-01 | P2-3 fix; `APP_VERSION` → `1.28.158`, `ASSET_V` → `20270101-ebe0bd13`; commit on the same branch, pushed to PR #1 | tsc 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
 | 2027-01-01 | PR #1 review: dropped the duplicate `discardArmed` flag in `public/app.js`; `APP_VERSION` → `1.28.159`, `ASSET_V` → `20270101-07ce4bf0`; commit on the same branch, pushed to PR #1 | tsc 0; app.js syntax 0; asset tests 6/6; PR #1 still open, live still `1.28.153` |
 | 2027-01-01 | Live 1.28.166 check (390×844): Member edit (member 54, × close), Household edit (household 16, backdrop close), Pastor edit (pastor 7, × close) — text typed in one field, prompt shown, Cancel/Esc/Esc/Discard; nothing saved | All three pass; live `1.28.166` |
+| 2027-01-01 | Network-failure handling for modal saves (`1.28.175`); `APP_VERSION` → `1.28.175`, `ASSET_V` → `20270101-18f268ff`; both fetch paths keep values and show a retry message instead of native submit | tsc 0; app.js syntax 0; asset tests 6/6; live still `1.28.166` (pending merge) |
 | 2027-01-01 | Members list Position chips fold to 2 + `+N` (`1.28.172`); `APP_VERSION` → `1.28.172` (ASSET_V unchanged, `20270101-ccdb7b7d`); local browser check at 1366×768 and 1024×768; chip opens position modal, closes without prompt when unchanged | tsc 0; app.js syntax 0; asset tests 6/6; 4 roles → 2 chips + `+2` with title/aria; row 80px; tablet inline chips 2 + `+2`; live still `1.28.166` |
 | 2027-01-01 | Failed modal save dirty mark (`1.28.171`); `APP_VERSION` → `1.28.171`, `ASSET_V` → `20270101-ccdb7b7d`; local browser check at 768×1024 of Member edit error re-render, Department edit ajax error re-render and fresh-open control | tsc 0; app.js syntax 0; asset tests 6/6; failed save leaves `data-dirty="1"` and × asks; fresh open closes without prompt; nothing saved; live still `1.28.166` |
 | 2027-01-01 | Header actions unified on `page-head-actions` (`1.28.170`); `APP_VERSION` → `1.28.170`, `ASSET_V` → `20270101-7cb9e8e3`; local browser check desktop + phone of Members, Member detail, Reports, Department detail and phone `/organization/positions` | tsc 0; app.js syntax 0; asset tests 6/6; no `.page-head .actions` rule or markup left; desktop 34px, phone 40px, no overflow; Household detail not in local DB; live still `1.28.166` |
@@ -273,3 +275,83 @@ Live check after PR #1 merge (2027-01-01, 07:28):
 - Live browser, logged-in tab on `/organization?tab=regional`: 10 section heads, 1 with `--stack`. Sheet modal from a `data-modal-size="sheet"` link: modal class `modal sheet`, card `modal-card sheet`, 9 rows all `assign-row assign-row--dot`, radio 1px wide / opacity 0.
 - Live browser on `/members/54`, Position modal: card `modal-card md has-position`, modal `modal`, body padding-bottom `0px`, card max-height `527px`, head padding `5px 20px`.
 - Live discard prompt test on that modal (a change event on a select marked the form `data-dirty="1"`, then real Escape key): prompt present with `role="alert"`, focus on Cancel, body scrolled to its end, prompt at y 413–522 inside the body (bottom 522), sticky Save bar at y 350–409 (above the prompt, no overlap), prompt padding-bottom `14px`. Second Escape: prompt gone, modal still open, form still `data-dirty="1"`, focus back on the select, selected value kept. Third Escape then Discard button: modal closed, body empty. Nothing was saved (changes were discarded).
+
+### Dropdown behaviour audit (2027-01-02, `1.28.177`)
+
+Scope: every select and type-to-search dropdown in the project, using the
+Church structure "Select church" switcher as the reference (native select,
+applies immediately, keyboard friendly).
+
+Changes:
+- Reports filter (`/reports`): added `data-auto-submit="1"`, so its Author and
+  Status selects apply on change like the other filter toolbars and the
+  "Select church" switcher. The date fields and Filter button stay as before.
+- Type-to-search pickers (`data-search-picker`, `data-head-picker`):
+  pressing Enter with no highlighted row now picks the first visible match
+  instead of submitting the form with an empty select. Enter is always
+  prevented so an empty search cannot submit the form.
+- ArrowUp with no highlighted row now moves to the last visible option
+  (ArrowDown still moves to the first).
+
+Checked and already consistent: all filter forms with selects use
+`data-auto-submit`; state/region cascade resets dependent selects before the
+submit; `data-search-picker`, `data-head-picker`, Administration and row menus
+close on Escape/outside click; `initRegionCascade`/`initSearchPicker`/`initHeadPicker`
+run again on AJAX modal content.
+
+Browser check (2027-01-02, local `wrangler dev --port 3002 --local`, version `1.28.177`):
+- Reports filter (`/reports`, admin session): selecting Status = Submitted fired
+  `GET /reports?from=2026-12-27&to=2027-01-02&status=submitted` without pressing
+  Filter. Pass.
+- `data-search-picker` (Pastors → + New pastor modal, two test pastors
+  inserted locally): typed "Beta" with no row highlighted, pressed Enter.
+  Selected `Beta Pastor` (value 3), input showed the label, list closed, modal
+  stayed open (no form submit). Pass.
+- Same picker with no match ("zzzz") + Enter: select stayed empty, modal stayed
+  open, no submit. Pass.
+- Same picker, empty query + ArrowUp from no highlight: "Beta Pastor" (last
+  visible option) became active. Pass.
+- `data-head-picker` (Households → + New household modal): filled the first
+  member label, pressed Enter. Selected `Kyaw Htike · M003` (value 3), list
+  closed, modal stayed open. Pass.
+- Test pastors were deleted after the checks; the local dev server was stopped.
+
+### Reports filter `data-remember` fix (2027-01-02, `1.28.178`)
+
+Problem: `data-remember` was on `<form class="filters reports-filter">`, but
+`initFilterBoxes` reads it from `details.filter-box`. The reports panel was
+therefore never remembered.
+
+Fix: moved `data-remember` to `<details class="filter-box reports-filter-box">`
+(the same place as the members filter). `data-auto-submit` stays on the form.
+
+Browser check (local `wrangler dev --port 3002 --local`, version `1.28.178`,
+admin session; the preview browser resets to 500px on reload, so desktop was
+checked by overriding only the `max-width: 640px` media query in a second page):
+- Mobile (500px), no saved value: panel closed on load (`open=false`). Pass.
+- Mobile, click open: `open=true`, saved `"0"`; reload stays open. Pass.
+- Mobile, click close: `open=false`, saved `"1"`; reload stays closed. Pass.
+- Desktop media query false, no saved value: panel open on load (`open=true`). Pass.
+- Desktop, close: saved `"1"`; reload stays closed. Pass.
+
+### Button text alignment fix (2027-01-02, `1.28.179`)
+
+Problem: the base `.btn` rule used `display: inline-block` with no text
+alignment or vertical centering. An `<a class="btn">` kept the anchor default
+`text-align: start` and the inline-block line box sat at the top, while a
+`<button class="btn">` kept the browser default centered text. Only
+`.page-head-actions .btn` had an inline-flex override, so tabs and section
+actions (`+ New household`, `Manage positions`, `Manage departments`,
+`Add department`, `Assign a leader`) showed text left/bottom in the box.
+
+Fix: base `.btn` is now `display: inline-flex; align-items: center;
+justify-content: center; text-align: center; vertical-align: middle;`. The
+duplicate inline-flex declarations on `.page-head-actions .btn` were removed
+(that rule keeps only `min-height: 34px`).
+
+Browser check (local `wrangler dev`, version `1.28.179`):
+- `/admin/households`: every visible `.btn` (including `+ New household`) has
+  text-box center delta 0px horizontally and vertically; display computes to
+  flex/inline-flex. Pass.
+- `/organization?tab=church`: every visible `.btn` (tabs, `Manage positions`,
+  `Manage departments`, etc.) has center delta 0px both axes. Pass.

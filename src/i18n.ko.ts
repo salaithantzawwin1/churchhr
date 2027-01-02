@@ -462,7 +462,6 @@ export const KO: Record<string, string> = {
   "modal.loading": "불러오는 중…",
   "modal.confirmTitle": "삭제 확인",
   "modal.confirmYes": "예, 삭제합니다",
-  "modal.discardTitle": "저장하지 않은 변경",
   "modal.discardText": "저장하지 않은 변경이 있습니다. 닫으면 변경이 사라집니다.",
   "modal.discardYes": "예, 버리기",
   "flash.memberCreated": "새 성도가 등록되었습니다.",

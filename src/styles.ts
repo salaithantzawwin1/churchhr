@@ -257,10 +257,11 @@ tbody tr:hover { background: var(--row-hover); }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
 .btn {
-  display: inline-block; border: 1px solid transparent; border-radius: var(--radius-sm); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; text-align: center;
+  border: 1px solid transparent; border-radius: var(--radius-sm); cursor: pointer;
   background: var(--brand); color: #fff; padding: 9px 16px; font-size: 14px;
   font-family: inherit; text-decoration: none;
-  line-height: 1.35; min-height: 40px;
+  line-height: 1.35; min-height: 40px; vertical-align: middle;
 }
 .btn:hover { filter: brightness(1.08); }
 /* Date fields (app.js): the Flowbite calendar opens under the field, so the
@@ -2307,7 +2308,6 @@ table.list-tbl.ph-tbl { min-width: 0; }
 .cluster-modal-foot .modal-delete-blocked .modal-note { margin: 0; flex: 1 1 200px; min-width: 0; }
 .modal-confirm { margin-top: 4px; padding-top: 14px; border-top: 1px dashed var(--line); }
 .modal-confirm p { margin: 0 0 4px; }
-.modal-confirm .modal-confirm-title { margin: 0 0 6px; font-weight: 600; }
 .modal-confirm .actions { margin-top: 14px; }
 /* The discard prompt is the first child of the body, above the form, so a
    long form and its sticky Save bar cannot hide it. */
@@ -2944,7 +2944,7 @@ a.hc-cell-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 1
 .position-subsection-title { display: flex; align-items: center; gap: 6px; }
 .position-subsection .form-grid { margin-top: 8px; }
 .page-head-actions { align-items: stretch; }
-.page-head-actions .btn { min-height: 34px; display: inline-flex; align-items: center; justify-content: center; }
+.page-head-actions .btn { min-height: 34px; }
 /* Phones: header action buttons keep the 40px touch height, like small buttons. */
 @media (max-width: 640px) {
   .page-head-actions .btn { min-height: 40px; }

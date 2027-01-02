@@ -162,12 +162,12 @@ export function ReportsListPage(props: Common & {
         </div>
       </div>
 
-      <details class="filter-box reports-filter-box" open>
+      <details class="filter-box reports-filter-box" data-remember open>
         <summary>
           <span>{t("rep.filter")} <span class="range">{rangeText}</span>{status && <span class="range"> · {statusLabel(t, status)}</span>}</span>
           <span class="chev" aria-hidden="true">▾</span>
         </summary>
-        <form method="get" action="/reports" class="filters reports-filter" data-remember>
+        <form method="get" action="/reports" class="filters reports-filter" data-auto-submit="1">
           {/* No hidden scope field: the Mine/Team buttons submit their own name/value,
               so the form also works with JavaScript off. */}
           <div class="reports-chip-row">
