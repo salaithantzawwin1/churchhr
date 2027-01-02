@@ -355,3 +355,36 @@ Browser check (local `wrangler dev`, version `1.28.179`):
   flex/inline-flex. Pass.
 - `/organization?tab=church`: every visible `.btn` (tabs, `Manage positions`,
   `Manage departments`, etc.) has center delta 0px both axes. Pass.
+
+### UI priorities: 320px spacing, Households hierarchy, searchable church switcher (2027-01-02, `1.28.180`)
+
+1. Very narrow phones (≤360px): tighter header/action/tab spacing.
+   - `.page-head` gap 8px / margin 12px; `.page-head-actions` gap 6px;
+     header buttons padding 10px / 12.5px; view-toggle buttons 8px / 12px.
+   - `.page-toolbar .tabs` gap 6px; tab buttons padding 9px / 12.5px.
+   - `.hh-list-actions` gap 6px; its buttons 10px / 12.5px and view-toggle
+     buttons 8px / 12px.
+2. Households list row hierarchy (list view):
+   - Head value is semibold; the other fact values are 80% opacity.
+   - Households with 0 members get `is-empty` on the card (faded card, quiet
+     outline count pill).
+3. Church switcher is now a type-to-search picker using the existing
+   `data-search-picker` widget: input with placeholder/no-match/clear labels
+   (MM/EN/KR), native select kept for no-JS, choosing a church still
+   auto-submits. Picker input styled at the old 44px switcher height.
+
+Browser check (local `wrangler dev`, version `1.28.180`, admin session):
+- `/organization?tab=church`: picker ready, select hidden, input shows
+  "Hmawbi Church"; typing "In" filtered to "Insein Church"; Enter navigated to
+  `/organization?tab=church&church=3` and the input/select updated. At 320px
+  the input is 220×44, no document overflow.
+- `/admin/households` at 320px: `.hh-list-actions` gap 6px, button 12.5px /
+  10px padding, view-toggle 12px, no document overflow. List view with test
+  rows: name 14.5px/700, Head value 600, other facts opacity .8, 0-member card
+  has `is-empty`; no card/button spills out of the card at 320px.
+- 320px tabs: `/organization` tabs gap 6px, 12.5px, no overflow;
+  `/admin/options` tabs scroll horizontally inside their strip as before;
+  `/members` header actions gap 6px, 12.5px, 10px padding, no overlap or
+  viewport overflow.
+- Test churches/families/members were removed again after the checks; local
+  dev server stopped.

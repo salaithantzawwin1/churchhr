@@ -1553,6 +1553,12 @@ a.gap-tile:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px;
 .hh-grid.is-list .hh-fact-value {
   font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+/* Row hierarchy: the head is the second most important value after the
+   household name; the other facts stay quieter. */
+.hh-grid.is-list .hh-fact:first-child .hh-fact-value { font-weight: 600; color: var(--ink); }
+.hh-grid.is-list .hh-fact:not(:first-child) .hh-fact-value { opacity: .8; }
+.hh-card.is-empty { opacity: .78; }
+.hh-card.is-empty .hh-count { color: var(--muted); background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
 .hh-grid.is-list .hh-card-actions { margin: 0; padding: 0; flex-wrap: nowrap; justify-content: flex-end; gap: 6px; }
 .hh-grid.is-list .hh-card-actions .btn { flex: 0 0 auto; }
 .hh-grid.is-list .hh-card-actions form { flex: 0 0 auto; }
@@ -2369,9 +2375,12 @@ table.list-tbl.ph-tbl { min-width: 0; }
   display: block; margin: 0 0 4px; color: var(--muted);
   font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
 }
-.org-church-control select {
+.org-church-control select,
+.org-church-control [data-search-input] {
   height: 44px; font-size: 15px; font-weight: 600; background: var(--field-bg);
 }
+.org-church-control [data-search-input] { width: 100%; }
+.org-church-picker .head-list { z-index: 45; }
 .org-church-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
 .org-church-fact {
   display: inline-flex; align-items: baseline; gap: 4px;
@@ -4761,5 +4770,20 @@ html.is-navigating, html.is-navigating body { cursor: progress; }
   .topbar .who-link { max-width: 64px; flex: 0 1 auto; min-width: 0; }
   .topbar .who form .btn { min-height: 36px; padding: 0 9px; }
   .topbar .brand { min-height: 36px; }
+}
+/* Very narrow phones (≤360px): tighten header, action and tab spacing so the
+   buttons stay readable and do not crowd each other at 320px. */
+@media (max-width: 360px) {
+  .page-head { gap: 8px; margin-bottom: 12px; }
+  .page-head-actions { gap: 6px; }
+  .page-head-actions .btn { padding-left: 10px; padding-right: 10px; font-size: 12.5px; }
+  .page-head-actions .hh-view-toggle { padding: 2px; }
+  .page-head-actions .hh-view-toggle button { padding-left: 8px; padding-right: 8px; font-size: 12px; }
+  .page-toolbar .tabs { gap: 6px; }
+  .page-toolbar .tabs .btn { padding-left: 9px; padding-right: 9px; font-size: 12.5px; }
+  .org-page-head .page-head-actions .btn { padding-left: 8px; padding-right: 8px; }
+  .hh-list-actions { gap: 6px; }
+  .hh-list-actions .btn { padding-left: 10px; padding-right: 10px; font-size: 12.5px; }
+  .hh-list-actions .hh-view-toggle button { padding-left: 8px; padding-right: 8px; font-size: 12px; }
 }
 `; // end of stylesheet

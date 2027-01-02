@@ -1303,20 +1303,28 @@ export function OrganizationPage(props: Common & {
               <div class="org-church-switcher">
                 <form method="get" action="/organization" data-auto-submit="1">
                   <input type="hidden" name="tab" value="church" />
-                  <label class="org-church-control">
+                  <div class="org-church-control">
                     <span class="org-church-kicker">{t("org.selectChurch")}</span>
-                    <select name="church" aria-label={t("org.selectChurch")}>
-                      {regionalStates.map((state) => (
-                        <optgroup label={state.name}>
-                          {state.churches.map((church) => (
-                            <option value={String(church.id)} selected={selectedChurch.id === church.id}>
-                              {regionalChurchName(church, L)}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ))}
-                    </select>
-                  </label>
+                    <div class="head-picker org-church-picker" data-search-picker
+                      data-no-match={t("org.churchNoMatch")}>
+                      <input type="search" data-search-input value={regionalChurchName(selectedChurch, L)}
+                        placeholder={t("org.churchSearch")} aria-label={t("org.selectChurch")}
+                        autocomplete="off" role="combobox" aria-expanded="false" />
+                      <button type="button" class="head-clear" data-search-clear
+                        aria-label={t("org.churchClear")}>×</button>
+                      <select name="church" data-search-select aria-label={t("org.selectChurch")}>
+                        {regionalStates.map((state) => (
+                          <optgroup label={state.name}>
+                            {state.churches.map((church) => (
+                              <option value={String(church.id)} selected={selectedChurch.id === church.id}>
+                                {regionalChurchName(church, L)}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
                 </form>
                 <div class="org-church-facts">
                   <span class="org-church-fact org-church-state">
