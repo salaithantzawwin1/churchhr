@@ -333,3 +333,25 @@ checked by overriding only the `max-width: 640px` media query in a second page):
 - Mobile, click close: `open=false`, saved `"1"`; reload stays closed. Pass.
 - Desktop media query false, no saved value: panel open on load (`open=true`). Pass.
 - Desktop, close: saved `"1"`; reload stays closed. Pass.
+
+### Button text alignment fix (2027-01-02, `1.28.179`)
+
+Problem: the base `.btn` rule used `display: inline-block` with no text
+alignment or vertical centering. An `<a class="btn">` kept the anchor default
+`text-align: start` and the inline-block line box sat at the top, while a
+`<button class="btn">` kept the browser default centered text. Only
+`.page-head-actions .btn` had an inline-flex override, so tabs and section
+actions (`+ New household`, `Manage positions`, `Manage departments`,
+`Add department`, `Assign a leader`) showed text left/bottom in the box.
+
+Fix: base `.btn` is now `display: inline-flex; align-items: center;
+justify-content: center; text-align: center; vertical-align: middle;`. The
+duplicate inline-flex declarations on `.page-head-actions .btn` were removed
+(that rule keeps only `min-height: 34px`).
+
+Browser check (local `wrangler dev`, version `1.28.179`):
+- `/admin/households`: every visible `.btn` (including `+ New household`) has
+  text-box center delta 0px horizontally and vertically; display computes to
+  flex/inline-flex. Pass.
+- `/organization?tab=church`: every visible `.btn` (tabs, `Manage positions`,
+  `Manage departments`, etc.) has center delta 0px both axes. Pass.
