@@ -493,3 +493,22 @@ Browser check (local `wrangler dev`, 1600/1440/1366/1024/820/768/390/320px × MM
 - Desktop: State card height still equals Male / Female (218px), Age/Recent tops stay aligned at 649px, container 1320px.
 - Screenshots checked at 1600 (EN), 1440 (MM), 390 (EN).
 - Checks: `tsc`, `node --check public/app.js`, i18n/asset/authz tests 58/58.
+
+### State / Region: multi-region and empty-registry layout check + fixes (2027-01-02, `1.28.188`)
+
+Checked with local test data (restored to the 4-member dataset afterwards):
+- Multi-region A: 2 regions (Kachin 4, Kayah 2), total 6, coverage 2 / 15.
+- Multi-region B: 7 regions, total 10, coverage 7 / 15; card lists top 5.
+- Empty registry: 0 members.
+
+Findings and fixes:
+- Empty registry: the card showed "None." at the top with a large blank gap and a footer repeating "0 Members / 0 regions with members". The empty message is now wrapped in `.state-empty` and centred in the spare height; the footer is hidden when there are 0 or 1 regions (it duplicated the single-region summary too). Mobile/tablet empty card is now compact (107–111px high instead of 154px).
+- Multi-region desktop: when the State list made the card taller than Male / Female, the stretched Male / Female card left its content at the top with a large blank below. `.donut-wrap { align-content: center; }` at ≥1181px now centres the donut/legend/note block vertically in the stretched card. Tablet/mobile unchanged.
+- Rank bars, counts, sorting, top-5 cap and coverage footer behave correctly (bars 4:2 → 2:1; 2 / 15 and 7 / 15).
+
+Browser check (local `wrangler dev`, 1600/1440/1366/1024/820/768/390/320px × MM/EN/KR, light theme):
+- 2 regions: 2 rank rows, footer coverage 2 / 15; desktop State = Gender height 218px with list centred; Age/Recent tops equal; no clipping/overflow/overlap.
+- 7 regions: 5 rank rows, footer coverage 7 / 15; desktop State = Gender height 311px, Gender content vertically centred; Age/Recent tops equal (742px); no clipping/overflow/overlap.
+- 0 members: centred empty message, no footer, no rank rows; desktop State = Gender height 218px; no clipping/overflow/overlap.
+- Screenshots checked: 2-region 1600/1024/390 (EN/MM), 7-region 1600/1024/390 (EN/MM), empty 1600/390 (EN/MM).
+- Checks: `tsc`, `node --check public/app.js`, i18n/asset/authz tests 58/58.

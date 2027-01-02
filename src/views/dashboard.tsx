@@ -166,7 +166,9 @@ export function DashboardPage(props: {
           </div>
         </div>
       ) : byState.length === 0 ? (
-        <p class="muted small">{t("dash.none")}</p>
+        <div class="state-empty">
+          <p class="muted small">{t("dash.none")}</p>
+        </div>
       ) : (
         <ol class="rank-list" aria-label={t("dash.state")}>
           {topStates.map((r, i) => (
@@ -191,7 +193,7 @@ export function DashboardPage(props: {
           ))}
         </ol>
       )}
-      {!singleState && (
+      {byState.length > 1 && (
         <div class="dc-foot">
           <span><b>{data.total}</b> {pluralLabel(t, "dash.count", data.total)}</span>
           {byState.length > 0 && byState.length < data.byState.length ? (
