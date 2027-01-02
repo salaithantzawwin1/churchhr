@@ -298,3 +298,20 @@ Checked and already consistent: all filter forms with selects use
 submit; `data-search-picker`, `data-head-picker`, Administration and row menus
 close on Escape/outside click; `initRegionCascade`/`initSearchPicker`/`initHeadPicker`
 run again on AJAX modal content.
+
+Browser check (2027-01-02, local `wrangler dev --port 3002 --local`, version `1.28.177`):
+- Reports filter (`/reports`, admin session): selecting Status = Submitted fired
+  `GET /reports?from=2026-12-27&to=2027-01-02&status=submitted` without pressing
+  Filter. Pass.
+- `data-search-picker` (Pastors → + New pastor modal, two test pastors
+  inserted locally): typed "Beta" with no row highlighted, pressed Enter.
+  Selected `Beta Pastor` (value 3), input showed the label, list closed, modal
+  stayed open (no form submit). Pass.
+- Same picker with no match ("zzzz") + Enter: select stayed empty, modal stayed
+  open, no submit. Pass.
+- Same picker, empty query + ArrowUp from no highlight: "Beta Pastor" (last
+  visible option) became active. Pass.
+- `data-head-picker` (Households → + New household modal): filled the first
+  member label, pressed Enter. Selected `Kyaw Htike · M003` (value 3), list
+  closed, modal stayed open. Pass.
+- Test pastors were deleted after the checks; the local dev server was stopped.
