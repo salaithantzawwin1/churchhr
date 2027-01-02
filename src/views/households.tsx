@@ -291,7 +291,7 @@ export function HouseholdsListPage(props: Common & {
               ? (f.head_name_en || f.head_name_mm)
               : (f.head_name_mm || f.head_name_en);
             return (
-              <article class="hh-card">
+              <article class={`hh-card${(f.member_count ?? 0) === 0 ? " is-empty" : ""}`}>
                 <div class="hh-card-head">
                   <span class="hh-avatar" aria-hidden="true">
                     {f.has_photo
