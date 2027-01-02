@@ -47,6 +47,14 @@ function Ico(props: { name: string; tone?: string }) {
   );
 }
 
+/** KPI card: a link when the viewer may open the member list, otherwise a plain card. */
+function Kpi(props: { href?: string; cls: string; children?: any }) {
+  if (props.href) {
+    return <a class={`kpi kpi-link ${props.cls}`} href={props.href}>{props.children}</a>;
+  }
+  return <div class={`kpi ${props.cls}`}>{props.children}</div>;
+}
+
 const pct = (n: number, of: number) => (of > 0 ? Math.round((n / of) * 1000) / 10 : 0);
 
 export function DashboardPage(props: {
@@ -243,15 +251,15 @@ export function DashboardPage(props: {
       )}
 
       <div class="dash-kpis">
-        <div class="kpi hero">
+        <Kpi cls="hero" href={canView ? "/members" : undefined}>
           <div class="k-top">
             <Ico name="users" />
             <span class="k-pct" title={scopeLabel}>{scopeLabel}</span>
           </div>
           <div class="k-num">{data.total}</div>
           <div class="k-lbl">{t("dash.total")}</div>
-        </div>
-        <div class="kpi ok">
+        </Kpi>
+        <Kpi cls="ok" href={canView ? `/members${qs({ status: "active" })}` : undefined}>
           <div class="k-top">
             <Ico name="check" />
             <span class="k-pct">{pct(active, data.total)}%</span>
@@ -259,8 +267,8 @@ export function DashboardPage(props: {
           <div class="k-num">{active}</div>
           <div class="k-lbl">{t("dash.active")}</div>
           <div class="k-bar"><span style={`width:${pct(active, data.total)}%`} /></div>
-        </div>
-        <div class="kpi warn">
+        </Kpi>
+        <Kpi cls="warn" href={canView ? `/members${qs({ status: "moved" })}` : undefined}>
           <div class="k-top">
             <Ico name="out" />
             <span class="k-pct">{pct(moved, data.total)}%</span>
@@ -268,8 +276,8 @@ export function DashboardPage(props: {
           <div class="k-num">{moved}</div>
           <div class="k-lbl">{t("dash.moved")}</div>
           <div class="k-bar"><span style={`width:${pct(moved, data.total)}%`} /></div>
-        </div>
-        <div class="kpi err">
+        </Kpi>
+        <Kpi cls="err" href={canView ? `/members${qs({ status: "inactive" })}` : undefined}>
           <div class="k-top">
             <Ico name="pause" />
             <span class="k-pct">{pct(inactive, data.total)}%</span>
@@ -277,11 +285,12 @@ export function DashboardPage(props: {
           <div class="k-num">{inactive}</div>
           <div class="k-lbl">{t("dash.inactive")}</div>
           <div class="k-bar"><span style={`width:${pct(inactive, data.total)}%`} /></div>
-        </div>
+        </Kpi>
       </div>
 
-      <div class="dash-cols">
-        <section class="card dash-card">
+      <div class="dash-bento">
+        <div class="bento-col">
+        <section class="card dash-card dash-state">
           <div class="dc-head">
             <h2>{t("dash.state")}</h2>
             {canView && <a href="/regions">{t("dash.viewAll")} →</a>}
@@ -331,7 +340,56 @@ export function DashboardPage(props: {
           </div>
         </section>
 
-        <section class="card dash-card">
+        <section class="card dash-card dash-age">
+          <div class="dc-head">
+            <h2>{t("dash.ageGroups")}</h2>
+            {perms.has("options.manage") && <a href="/admin/options?type=age_group">{t("members.edit")}</a>}
+          </div>
+          {data.ageGroups.length > 0 && <p class="muted small age-scale">{t("dash.ageScale")}</p>}
+          {data.ageGroups.length === 0 ? (
+            <p class="muted small">
+              {perms.has("options.manage")
+                ? <a href="/admin/options?type=age_group">{t("dash.ageEmpty")}</a>
+                : t("dash.ageEmpty")}
+            </p>
+          ) : (
+            <div class="age-list">
+              {data.ageGroups.map((g) => {
+                const tot = g.male + g.female;
+                const range = `${g.min_age}–${g.max_age}`;
+                // Each row opens the member list already narrowed to this age
+                // range, matching the count shown here.
+                const body = (
+                  <>
+                    <div class="a-top">
+                      <span class="a-name">
+                        {g.name} <span class="a-rng">({range})</span>
+                      </span>
+                      <span class="a-val">{tot}</span>
+                    </div>
+                    <div class="a-bar" role="presentation" style={`width:${Math.round((tot / maxAge) * 100)}%`}>
+                      {tot > 0 && <span class="m" style={`width:${Math.round((g.male / tot) * 100)}%`} />}
+                      {tot > 0 && <span class="f" style={`width:${Math.round((g.female / tot) * 100)}%`} />}
+                    </div>
+                    <div class="a-sub">
+                      <span class="gm">{t("dash.maleShort")} {g.male}</span>
+                      <span class="gf">{t("dash.femaleShort")} {g.female}</span>
+                    </div>
+                  </>
+                );
+                return canView ? (
+                  <a class="age-row age-row-link" href={`/members?age_group=${g.id}`}
+                     title={`${t("dash.ageGroupOpen")}: ${g.name} (${range})`}>{body}</a>
+                ) : (
+                  <div class="age-row">{body}</div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+        </div>
+        <div class="bento-col">
+        <section class="card dash-card dash-gender">
           <div class="dc-head"><h2>{t("dash.gender")}</h2></div>
           <div class="donut-wrap">
             <div
@@ -395,58 +453,8 @@ export function DashboardPage(props: {
             )}
           </div>
         </section>
-      </div>
 
-      <div class="dash-cols">
-        <section class="card dash-card">
-          <div class="dc-head">
-            <h2>{t("dash.ageGroups")}</h2>
-            {perms.has("options.manage") && <a href="/admin/options?type=age_group">{t("members.edit")}</a>}
-          </div>
-          {data.ageGroups.length > 0 && <p class="muted small age-scale">{t("dash.ageScale")}</p>}
-          {data.ageGroups.length === 0 ? (
-            <p class="muted small">
-              {perms.has("options.manage")
-                ? <a href="/admin/options?type=age_group">{t("dash.ageEmpty")}</a>
-                : t("dash.ageEmpty")}
-            </p>
-          ) : (
-            <div class="age-list">
-              {data.ageGroups.map((g) => {
-                const tot = g.male + g.female;
-                const range = `${g.min_age}–${g.max_age}`;
-                // Each row opens the member list already narrowed to this age
-                // range, matching the count shown here.
-                const body = (
-                  <>
-                    <div class="a-top">
-                      <span class="a-name">
-                        {g.name} <span class="a-rng">({range})</span>
-                      </span>
-                      <span class="a-val">{tot}</span>
-                    </div>
-                    <div class="a-bar" role="presentation" style={`width:${Math.round((tot / maxAge) * 100)}%`}>
-                      {tot > 0 && <span class="m" style={`width:${Math.round((g.male / tot) * 100)}%`} />}
-                      {tot > 0 && <span class="f" style={`width:${Math.round((g.female / tot) * 100)}%`} />}
-                    </div>
-                    <div class="a-sub">
-                      <span class="gm">{t("dash.maleShort")} {g.male}</span>
-                      <span class="gf">{t("dash.femaleShort")} {g.female}</span>
-                    </div>
-                  </>
-                );
-                return canView ? (
-                  <a class="age-row age-row-link" href={`/members?age_group=${g.id}`}
-                     title={`${t("dash.ageGroupOpen")}: ${g.name} (${range})`}>{body}</a>
-                ) : (
-                  <div class="age-row">{body}</div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        <section class="card dash-card">
+        <section class="card dash-card dash-recent">
           <div class="dc-head">
             <h2>{t("dash.recent")}</h2>
             {canView && <a href="/members">{t("dash.viewAll")} →</a>}
@@ -473,6 +481,7 @@ export function DashboardPage(props: {
             </ul>
           )}
         </section>
+        </div>
       </div>
 
       {/* Deploy/schema status lives in the footer of this page (moved out of
