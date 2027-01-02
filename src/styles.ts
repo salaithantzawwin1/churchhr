@@ -1294,6 +1294,42 @@ a.kpi:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   font-size: 12.5px; text-decoration: none; white-space: nowrap;
 }
 
+/* One-region state card: a compact summary instead of a full-width bar. */
+.state-compact {
+  flex: 1 1 auto; min-width: 0; padding: 2px 0;
+  display: flex; flex-direction: column; justify-content: center; gap: 14px;
+}
+.state-compact .sc-main {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 8px 14px; flex-wrap: wrap; min-width: 0;
+}
+.state-compact .sc-region { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.state-compact .sc-name {
+  font-size: 16px; font-weight: 600; line-height: 1.4;
+  color: var(--ink); text-decoration: none; overflow-wrap: anywhere;
+}
+a.sc-name { color: var(--link); }
+a.sc-name:hover { text-decoration: underline; }
+a.sc-name:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 2px; }
+.state-compact .sc-share {
+  font-size: 12px; font-weight: 600; color: var(--link);
+  background: var(--chip-brand-bg); border-radius: 999px; padding: 2px 8px;
+  font-variant-numeric: tabular-nums;
+}
+.state-compact .sc-count { display: flex; align-items: baseline; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.state-compact .sc-count b {
+  font-size: 25px; font-weight: 700; line-height: 1; color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.state-compact .sc-cov { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.state-compact .sc-cov-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  font-size: 12px; color: var(--muted);
+}
+.state-compact .sc-cov-head b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.state-compact .sc-bar { height: 6px; border-radius: 999px; background: var(--track); overflow: hidden; }
+.state-compact .sc-bar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--link), var(--brand)); }
+
 /* ranked state/region list: the five busiest regions; /regions has the rest. */
 .rank-list {
   list-style: none; margin: 0; padding: 0 6px 0 0; display: flex; flex-direction: column; gap: 11px;

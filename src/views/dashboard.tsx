@@ -78,6 +78,8 @@ export function DashboardPage(props: {
   const maxState = Math.max(1, ...byState.map((r) => r.n));
   /** The card shows the five busiest regions; /regions has the full breakdown. */
   const topStates = byState.slice(0, 5);
+  /** One region gets a compact summary instead of a full-width bar. */
+  const singleState = byState.length === 1 ? byState[0]! : null;
   /** Share of the registry's regions that currently hold members. */
   const coveragePct = data.byState.length > 0 ? Math.round((byState.length / data.byState.length) * 100) : 0;
   const unknown = data.unknown ?? 0;
@@ -139,7 +141,31 @@ export function DashboardPage(props: {
         <h2>{t("dash.state")}</h2>
         {canView && <a href="/regions">{t("dash.viewAll")} →</a>}
       </div>
-      {byState.length === 0 ? (
+      {singleState ? (
+        <div class="state-compact">
+          <div class="sc-main">
+            <div class="sc-region">
+              {canView
+                ? <a class="sc-name" href={`/members${qs({ state: singleState.id })}`}>{stateName(singleState)}</a>
+                : <span class="sc-name">{stateName(singleState)}</span>}
+              <span class="sc-share">{pct(singleState.n, data.total)}%</span>
+            </div>
+            <div class="sc-count">
+              <b>{singleState.n}</b>
+              <span>{pluralLabel(t, "dash.count", singleState.n)}</span>
+            </div>
+          </div>
+          <div class="sc-cov">
+            <div class="sc-cov-head">
+              <span>{t("dash.coverage")}</span>
+              <b>{byState.length} / {data.byState.length}</b>
+            </div>
+            <div class="sc-bar" role="presentation">
+              <span style={`width:${coveragePct}%`} />
+            </div>
+          </div>
+        </div>
+      ) : byState.length === 0 ? (
         <p class="muted small">{t("dash.none")}</p>
       ) : (
         <ol class="rank-list" aria-label={t("dash.state")}>
@@ -165,23 +191,25 @@ export function DashboardPage(props: {
           ))}
         </ol>
       )}
-      <div class="dc-foot">
-        <span><b>{data.total}</b> {pluralLabel(t, "dash.count", data.total)}</span>
-        {byState.length > 0 && byState.length < data.byState.length ? (
-          <span
-            class="dc-cov"
-            title={t("dash.coverageNote")}
-            aria-label={`${t("dash.coverage")} ${byState.length} / ${data.byState.length}. ${t("dash.coverageNote")}`}
-          >
-            <span class="dc-cov-track" aria-hidden="true">
-              <span style={`width:${coveragePct}%`} />
+      {!singleState && (
+        <div class="dc-foot">
+          <span><b>{data.total}</b> {pluralLabel(t, "dash.count", data.total)}</span>
+          {byState.length > 0 && byState.length < data.byState.length ? (
+            <span
+              class="dc-cov"
+              title={t("dash.coverageNote")}
+              aria-label={`${t("dash.coverage")} ${byState.length} / ${data.byState.length}. ${t("dash.coverageNote")}`}
+            >
+              <span class="dc-cov-track" aria-hidden="true">
+                <span style={`width:${coveragePct}%`} />
+              </span>
+              <span>{t("dash.coverage")} <b>{byState.length} / {data.byState.length}</b></span>
             </span>
-            <span>{t("dash.coverage")} <b>{byState.length} / {data.byState.length}</b></span>
-          </span>
-        ) : (
-          <span>{byState.length} {t(byState.length === 1 ? "dash.regionOne" : "dash.regionsWithMembers")}</span>
-        )}
-      </div>
+          ) : (
+            <span>{byState.length} {t(byState.length === 1 ? "dash.regionOne" : "dash.regionsWithMembers")}</span>
+          )}
+        </div>
+      )}
     </section>
   );
 
